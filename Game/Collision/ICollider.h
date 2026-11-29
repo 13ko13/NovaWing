@@ -16,6 +16,7 @@ enum class ColliderTag
 	BossShield,//ボスの無敵判定(弾を弾く)
 	BossBeam,//ボスのビーム
 	BossNet,//ボスの網のレーザー
+	BossShutter,//ボスの扉攻撃
 	Rock,//岩
 	EnemyBullet,//敵弾
 	PlayerBullet,//プレイヤーの弾

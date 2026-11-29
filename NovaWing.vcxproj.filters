@@ -441,6 +441,9 @@
     <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossRocketState.cpp" />
     <ClCompile Include="Game\GameObjects\Bullet\RocketBullet.cpp" />
     <ClCompile Include="Game\GameObjects\Bullet\RocketModel.cpp" />
+    <ClCompile Include="Game\Collision\BoxShape.cpp" />
+    <ClCompile Include="Game\Collision\GunshipBossShutterCollider.cpp" />
+    <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossShutterState.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Constants\Game.h">
@@ -878,6 +881,9 @@
     <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossRocketState.h" />
     <ClInclude Include="Game\GameObjects\Bullet\RocketBullet.h" />
     <ClInclude Include="Game\GameObjects\Bullet\RocketModel.h" />
+    <ClInclude Include="Game\Collision\BoxShape.h" />
+    <ClInclude Include="Game\Collision\GunshipBossShutterCollider.h" />
+    <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossShutterState.h" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="LightingPS.hlsl" />

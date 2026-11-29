@@ -7,6 +7,7 @@
 #include "GunshipBossNetState.h"
 #include "Utility/ModelAnimator.h"
 #include "GunshipBossRocketState.h"
+#include "GunshipBossShutterState.h"
 
 namespace
 {
@@ -137,6 +138,10 @@ void GunshipBossMoveState::DecideRandomAttack()
 	case GunshipBoss::AttackType::Rocket:
 		//ロケット攻撃のステートへ移る
 		ChangeState(std::make_shared<GunshipBossRocketState>(m_pBoss));
+		break;
+	case GunshipBoss::AttackType::Shutter:
+		//扉攻撃のステートへ移る
+		ChangeState(std::make_shared<GunshipBossShutterState>(m_pBoss));
 		break;
 	}
 }

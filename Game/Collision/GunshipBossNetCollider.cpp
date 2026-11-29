@@ -19,7 +19,9 @@ std::vector<std::shared_ptr<ColliderShape>> GunshipBossNetCollider::GetCollision
 	//IsCollisionActiveで網のステートか確認してから呼ばれる前提
 	std::shared_ptr<GunshipBossNetState> netState =
 		std::dynamic_pointer_cast<GunshipBossNetState>(m_owner.GetCurrentState());
+	
 	std::vector<std::shared_ptr<CapsuleShape>> capsules = netState->GetNetCapsules();
+	
 	//ColliderShapeの配列にいれる
 	std::vector<std::shared_ptr<ColliderShape>> colliders;
 	for (auto& capsule : capsules)

@@ -55,7 +55,8 @@ namespace
 
 GunshipBoss::GunshipBoss(GunshipBossData& data) :
 	BossBase(data),
-	m_netCol(*this)
+	m_netCol(*this),
+	m_shutterCol(*this)
 {
 	//位置を設定
 	SetPos(data.pos);
@@ -178,7 +179,7 @@ std::vector<ICollider*> GunshipBoss::GetColliders()
 {
 	//ICollider*に変換して返す
 	//弱点は胴体より先に並べる(胴体と弱点は離れているが、念のため弱点を優先して判定する)
-	return { &m_netCol, m_pWeakCol.get(), m_pBodyCol.get() };
+	return { &m_netCol,&m_shutterCol, m_pWeakCol.get(), m_pBodyCol.get() };
 }
 
 bool GunshipBoss::IsWeakOpen() const

@@ -4,6 +4,7 @@
 
 #include "Game/GameObjects/Actors/Character/Enemy/Boss/BossBase.h"
 #include "Game/Collision/GunshipBossNetCollider.h"
+#include "Game/Collision/GunshipBossShutterCollider.h"
 
 class ModelAnimator;
 class IGunshipBossState;
@@ -25,6 +26,7 @@ public:
 	{
 		Net,//網
 		Rocket,//ロケット
+		Shutter,//扉
 
 		Max,//攻撃の種類の数
 	};
@@ -99,6 +101,9 @@ private:
 	GunshipBossNetCollider m_netCol;
 	//弱点(放熱中のポッド)のコライダー
 	std::unique_ptr<GunshipBossWeakCollider> m_pWeakCol;
+
+	//扉攻撃のコライダー
+	GunshipBossShutterCollider m_shutterCol;
 
 	//弱点となるボーンの番号
 	int m_weakBoneIdxLeft = -1;

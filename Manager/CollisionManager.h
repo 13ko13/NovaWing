@@ -2,9 +2,12 @@
 #include <memory>
 #include <vector>
 #include <set>
+#include <map>
 
 #include "Game/GameObjects/Actors/Character/DamageSource.h"
+#include "Game/Collision/ICollider.h"
 
+class GameObject;
 class Player;
 class BulletManager;
 class EnemyBase;
@@ -34,8 +37,20 @@ public:
 	void RegisterBoss(std::shared_ptr<BossBase> pBoss);
 
 private:
+	//タグごとに分けたコライダーの一覧
+	using ColliderMap = std::map<ColliderTag, std::vector<ICollider*>>;
+
+	//このフレームの判定対象のコライダーを、タグごとに集める
+	//判定中に解放されないよう、持ち主はkeepAliveに保持する
+	void CollectColliders(ColliderMap& colliders, std::vector<std::shared_ptr<GameObject>>& keepAlive);
+	//2つのコライダーの配列の、すべての組み合わせを判定する
+	void CheckHitBetween(const std::vector<ICollider*>& collidersA, const std::vector<ICollider*>& collidersB);
+	//前フレームは当たっていて今フレームは離れたダメージ源を、プレイヤーに伝える
+	void NotifyLeftDamageSources();
 	//2つのコライダーが当たった時の処理
 	void OnHit(ICollider& a, ICollider& b);
+	//プレイヤーがダメージを受けるか(同じダメージ源に触れ続けている間は、最初の1回だけ受ける)
+	bool TryStartPlayerDamage(const ICollider& opponentCollider);
 	//カウンター時のリアクションを開始する
 	void StartCounterReaction();
 	//敵弾を反射するときの処理

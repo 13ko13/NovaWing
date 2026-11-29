@@ -26,6 +26,8 @@
 #include "Game/Collision/CapsuleShape.h"
 #include "Game/GameObjects/Bullet/RocketBullet.h"
 #include "Game/GameObjects/Bullet/RocketModel.h"
+#include "Game/Collision/BoxShape.h"
+#include "Game/Collision/GunshipBossShutterCollider.h"
 
 namespace
 {
@@ -71,6 +73,7 @@ namespace
 		{ ColliderTag::BossBeamTip, ColliderTag::Counter },
 		{ ColliderTag::BossBeam, ColliderTag::Player },
 		{ ColliderTag::BossNet, ColliderTag::Player },
+		{ ColliderTag::BossShutter, ColliderTag::Player },
 		{ ColliderTag::Worm, ColliderTag::Player },
 		{ ColliderTag::Rock, ColliderTag::Player },
 		{ ColliderTag::Building,ColliderTag::Player },
@@ -104,6 +107,34 @@ namespace
 		return isHit || isInside;
 	}
 
+	//2つの形状が重なっているか
+	bool IsHitShape(const ColliderShape& shapeA, const ColliderShape& shapeB)
+	{
+		//球とそれ以外の組み合わせは、球が先になるよう入れ替える
+		//(A,Bの順序違いの分岐を書かなくて済む)
+		if (shapeA.GetShape() != Shape::Sphere && shapeB.GetShape() == Shape::Sphere)
+		{
+			return IsHitShape(shapeB, shapeA);
+		}
+		//球が絡まない組み合わせは判定しない
+		if (shapeA.GetShape() != Shape::Sphere) return false;
+
+		const SphereShape& sphere = static_cast<const SphereShape&>(shapeA);
+		switch (shapeB.GetShape())
+		{
+		case Shape::Sphere:
+			return sphere.HitCollision(static_cast<const SphereShape&>(shapeB));
+		case Shape::Mesh:
+			return IsHitSphereAndMesh(sphere, static_cast<const MeshShape&>(shapeB));
+		case Shape::Capsule:
+			return static_cast<const CapsuleShape&>(shapeB).HitCollision(sphere);
+		case Shape::Box:
+			return static_cast<const BoxShape&>(shapeB).HitCollision(sphere);
+		default:
+			return false;
+		}
+	}
+
 	//2つのコライダーの形状のどれかが重なっているか
 	bool IsHit(const ICollider& a, const ICollider& b)
 	{
@@ -113,49 +144,32 @@ namespace
 		{
 			for (const std::shared_ptr<ColliderShape>& shapeB : shapesB)
 			{
-				//球の場合
-				if (shapeA->GetShape() == Shape::Sphere && shapeB->GetShape() == Shape::Sphere)
-				{
-					const SphereShape& sphereA = static_cast<const SphereShape&>(*shapeA);
-					const SphereShape& sphereB = static_cast<const SphereShape&>(*shapeB);
-					//当たっている場合はtrueを返す
-					if (sphereA.HitCollision(sphereB)) return true;
-				}
-				//Aが球、Bがメッシュの場合
-				else if (shapeA->GetShape() == Shape::Sphere && shapeB->GetShape() == Shape::Mesh)
-				{
-					const SphereShape& sphere = static_cast<const SphereShape&>(*shapeA);
-					const MeshShape& mesh = static_cast<const MeshShape&>(*shapeB);
-					//球とメッシュの当たり判定
-					if (IsHitSphereAndMesh(sphere, mesh)) return true;
-				}
-				//Bが球、Aがメッシュの場合
-				else if (shapeA->GetShape() == Shape::Mesh && shapeB->GetShape() == Shape::Sphere)
-				{
-					const SphereShape& sphere = static_cast<const SphereShape&>(*shapeB);
-					const MeshShape& mesh = static_cast<const MeshShape&>(*shapeA);
-					//球とメッシュの当たり判定
-					if (IsHitSphereAndMesh(sphere, mesh)) return true;
-				}
-				//Aが球、Bがカプセルの場合
-				else if (shapeA->GetShape() == Shape::Sphere && shapeB->GetShape() == Shape::Capsule)
-				{
-					const SphereShape& sphere = static_cast<const SphereShape&>(*shapeA);
-					const CapsuleShape& capsule = static_cast<const CapsuleShape&>(*shapeB);
-					//球とカプセルの当たり判定
-					if(capsule.HitCollision(sphere)) return true;
-				}
-				//Bが球、Aがカプセルの場合
-				else if (shapeA->GetShape() == Shape::Capsule && shapeB->GetShape() == Shape::Sphere)
-				{
-					const SphereShape& sphere = static_cast<const SphereShape&>(*shapeB);
-					const CapsuleShape& capsule = static_cast<const CapsuleShape&>(*shapeA);
-					//球とカプセルの当たり判定
-					if(capsule.HitCollision(sphere)) return true;
-				}
+				if (IsHitShape(*shapeA, *shapeB)) return true;
 			}
 		}
 		return false;
+	}
+
+	//2つのコライダーのタグが、指定した組み合わせか(順序は問わない)
+	bool IsTagPair(const ICollider& colliderA, const ICollider& colliderB, ColliderTag tagX, ColliderTag tagY)
+	{
+		return (colliderA.GetTag() == tagX && colliderB.GetTag() == tagY) ||
+			(colliderA.GetTag() == tagY && colliderB.GetTag() == tagX);
+	}
+
+	//weak_ptrの配列から、まだ生きているものだけに処理を行う
+	//取り出したものは、判定中に解放されないようkeepAliveに入れておく
+	template <class ObjectType, class ActionType>
+	void ForEachAlive(const std::vector<std::weak_ptr<ObjectType>>& weakObjects,
+		std::vector<std::shared_ptr<GameObject>>& keepAlive, ActionType action)
+	{
+		for (const std::weak_ptr<ObjectType>& weakObject : weakObjects)
+		{
+			std::shared_ptr<ObjectType> pObject = weakObject.lock();
+			if (!pObject) continue;
+			keepAlive.push_back(pObject);
+			action(*pObject);
+		}
 	}
 
 	//触れ続けている間は1回しかダメージを与えない相手なら、そのダメージ源の情報を作る
@@ -181,6 +195,9 @@ namespace
 			return true;
 		case ColliderTag::RushEnemy:
 			outSource = { DamageSourceType::RushEnemy,static_cast<const EnemyCollider&>(collider).GetOwnerID() };
+			return true;
+		case ColliderTag::BossShutter:
+			outSource = { DamageSourceType::Shutter,static_cast<const GunshipBossShutterCollider&>(collider).GetOwnerID() };
 			return true;
 		default:
 			return false;
@@ -232,130 +249,26 @@ void CollisionManager::RegisterBuilding(std::shared_ptr<Building> pBuilding)
 
 void CollisionManager::Update()
 {
-	//shared_ptrに変換
-	std::shared_ptr<BulletManager> pBulletManager = m_pBulletManager.lock();
-	std::shared_ptr<Player> pPlayer = m_pPlayer.lock();
-	std::shared_ptr<BossBase> pBoss = m_pBoss.lock();
-
 	//判定中にオブジェクトが解放されないよう、このフレームの間shared_ptrで保持しておく
 	std::vector<std::shared_ptr<GameObject>> keepAlive;
 	//タグごとにコライダーを分けて持つ
-	std::map<ColliderTag, std::vector<ICollider*>> colliders;
-	auto addCollider = [&colliders](ICollider& collider)
-		{
-			colliders[collider.GetTag()].push_back(&collider);
-		};
-
-	//プレイヤー
-	addCollider(pPlayer->GetHitCollider());
-	//プレイヤーのカウンター判定
-	addCollider(pPlayer->GetCounterCollider());
-
-	//弾
-	for (const std::weak_ptr<PlayerBullet>& weakBullet : pBulletManager->GetPlayerBullets())
-	{
-		std::shared_ptr<PlayerBullet> pBullet = weakBullet.lock();
-		if (!pBullet) continue;
-		keepAlive.push_back(pBullet);
-		addCollider(pBullet->GetCollider());
-	}
-	for (const std::weak_ptr<ChargeBullet>& weakBullet : pBulletManager->GetChargeBullets())
-	{
-		std::shared_ptr<ChargeBullet> pBullet = weakBullet.lock();
-		if (!pBullet) continue;
-		keepAlive.push_back(pBullet);
-		addCollider(pBullet->GetCollider());
-		//爆発のコライダーも登録
-		addCollider(pBullet->GetExplosionCollider());
-	}
-	for (const std::weak_ptr<EnemyBullet>& weakBullet : pBulletManager->GetEnemyBullets())
-	{
-		std::shared_ptr<EnemyBullet> pBullet = weakBullet.lock();
-		if (!pBullet) continue;
-		keepAlive.push_back(pBullet);
-		addCollider(pBullet->GetCollider());
-	}
-	for (const std::weak_ptr<ReflectedBullet>& weakBullet : pBulletManager->GetReflectedBullets())
-	{
-		std::shared_ptr<ReflectedBullet> pBullet = weakBullet.lock();
-		if (!pBullet) continue;
-		keepAlive.push_back(pBullet);
-		addCollider(pBullet->GetCollider());
-	}
-
-	//敵(1体が複数のコライダーを持つことがある)
-	for (std::weak_ptr<EnemyBase>& weakEnemy : m_pEnemies)
-	{
-		std::shared_ptr<EnemyBase> pEnemy = weakEnemy.lock();
-		if (!pEnemy) continue;
-		keepAlive.push_back(pEnemy);
-		for (ICollider* pCollider : pEnemy->GetColliders())
-		{
-			addCollider(*pCollider);
-		}
-	}
-	//ボスがいたらボスのコライダーを追加
-	if (pBoss)
-	{
-		for (ICollider* pCollider : pBoss->GetColliders())
-		{
-			addCollider(*pCollider);
-		}
-	}
-
-	//岩
-	for (std::weak_ptr<Rock>& weakRock : m_pRocks)
-	{
-		std::shared_ptr<Rock> pRock = weakRock.lock();
-		if (!pRock) continue;
-		keepAlive.push_back(pRock);
-		addCollider(pRock->GetCollider());
-	}
-	//ビル
-	for (std::weak_ptr<Building>& weakBuilding : m_pBuildings)
-	{
-		std::shared_ptr<Building> pBuilding = weakBuilding.lock();
-		if (!pBuilding) continue;
-		keepAlive.push_back(pBuilding);
-		addCollider(pBuilding->GetCollider());
-	}
+	ColliderMap colliders;
+	CollectColliders(colliders, keepAlive);
 
 	//決められた組み合わせだけ判定する
 	for (const TagPair& pair : hit_pairs)
 	{
-		for (ICollider* pA : colliders[pair.a])
-		{
-			for (ICollider* pB : colliders[pair.b])
-			{
-				//当たって消えた弾などは、同じフレームでも以降は判定しない
-				if (!pA->IsCollisionActive() || !pB->IsCollisionActive()) continue;
-				if (!IsHit(*pA, *pB)) continue;
-
-				OnHit(*pA, *pB);
-			}
-		}
+		CheckHitBetween(colliders[pair.a], colliders[pair.b]);
 	}
 
-	//前フレームは当たっていて今フレームは当たっていないダメージ源は、離れたことを記録する
-	for (const DamageSource& source : m_hitSourcesPrevFrame)
-	{
-		if (m_hitSourcesThisFrame.find(source) == m_hitSourcesThisFrame.end())
-		{
-			pPlayer->OnLeaveDamaging(source);
-		}
-	}
-	m_hitSourcesPrevFrame = m_hitSourcesThisFrame;
-	m_hitSourcesThisFrame.clear();
+	NotifyLeftDamageSources();
 
 	//死んでいる敵は配列から消す
-	m_pEnemies.erase(
-	std::remove_if(m_pEnemies.begin(), m_pEnemies.end(),
-		[](const std::weak_ptr<EnemyBase>& pEnemy)
+	std::erase_if(m_pEnemies,
+		[](const std::weak_ptr<EnemyBase>& weakEnemy)
 		{
-			return pEnemy.lock() == nullptr;
-		}),
-	m_pEnemies.end()
-	);
+			return weakEnemy.expired();
+		});
 }
 
 void CollisionManager::RegisterBoss(std::shared_ptr<BossBase> pBoss)
@@ -363,72 +276,134 @@ void CollisionManager::RegisterBoss(std::shared_ptr<BossBase> pBoss)
 	m_pBoss = pBoss;
 }
 
+void CollisionManager::CollectColliders(ColliderMap& colliders, std::vector<std::shared_ptr<GameObject>>& keepAlive)
+{
+	//shared_ptrに変換
+	std::shared_ptr<BulletManager> pBulletManager = m_pBulletManager.lock();
+	std::shared_ptr<Player> pPlayer = m_pPlayer.lock();
+	std::shared_ptr<BossBase> pBoss = m_pBoss.lock();
+
+	auto addCollider = [&colliders](ICollider& collider)
+		{
+			colliders[collider.GetTag()].push_back(&collider);
+		};
+	//1体が複数のコライダーを持つ敵のコライダーを、すべて登録する
+	auto addEnemyColliders = [&addCollider](EnemyBase& enemy)
+		{
+			for (ICollider* pCollider : enemy.GetColliders())
+			{
+				addCollider(*pCollider);
+			}
+		};
+
+	//プレイヤー
+	keepAlive.push_back(pPlayer);
+	addCollider(pPlayer->GetHitCollider());
+	//プレイヤーのカウンター判定
+	addCollider(pPlayer->GetCounterCollider());
+
+	//弾
+	ForEachAlive(pBulletManager->GetPlayerBullets(), keepAlive,
+		[&addCollider](PlayerBullet& bullet)
+		{
+			addCollider(bullet.GetCollider());
+		});
+	ForEachAlive(pBulletManager->GetChargeBullets(), keepAlive,
+		[&addCollider](ChargeBullet& bullet)
+		{
+			addCollider(bullet.GetCollider());
+			//爆発のコライダーも登録
+			addCollider(bullet.GetExplosionCollider());
+		});
+	ForEachAlive(pBulletManager->GetEnemyBullets(), keepAlive,
+		[&addCollider](EnemyBullet& bullet)
+		{
+			addCollider(bullet.GetCollider());
+		});
+	ForEachAlive(pBulletManager->GetReflectedBullets(), keepAlive,
+		[&addCollider](ReflectedBullet& bullet)
+		{
+			addCollider(bullet.GetCollider());
+		});
+
+	//敵
+	ForEachAlive(m_pEnemies, keepAlive, addEnemyColliders);
+	//ボスがいたらボスのコライダーを追加
+	if (pBoss)
+	{
+		keepAlive.push_back(pBoss);
+		addEnemyColliders(*pBoss);
+	}
+
+	//岩
+	ForEachAlive(m_pRocks, keepAlive,
+		[&addCollider](Rock& rock)
+		{
+			addCollider(rock.GetCollider());
+		});
+	//ビル
+	ForEachAlive(m_pBuildings, keepAlive,
+		[&addCollider](Building& building)
+		{
+			addCollider(building.GetCollider());
+		});
+}
+
+void CollisionManager::CheckHitBetween(const std::vector<ICollider*>& collidersA, const std::vector<ICollider*>& collidersB)
+{
+	for (ICollider* pColliderA : collidersA)
+	{
+		for (ICollider* pColliderB : collidersB)
+		{
+			//当たって消えた弾などは、同じフレームでも以降は判定しない
+			if (!pColliderA->IsCollisionActive() || !pColliderB->IsCollisionActive()) continue;
+			if (!IsHit(*pColliderA, *pColliderB)) continue;
+
+			OnHit(*pColliderA, *pColliderB);
+		}
+	}
+}
+
+void CollisionManager::NotifyLeftDamageSources()
+{
+	std::shared_ptr<Player> pPlayer = m_pPlayer.lock();
+
+	//前フレームは当たっていて今フレームは当たっていないダメージ源は、離れたことを記録する
+	for (const DamageSource& source : m_hitSourcesPrevFrame)
+	{
+		if (m_hitSourcesThisFrame.contains(source)) continue;
+
+		pPlayer->OnLeaveDamaging(source);
+	}
+	m_hitSourcesPrevFrame = m_hitSourcesThisFrame;
+	m_hitSourcesThisFrame.clear();
+}
+
 void CollisionManager::OnHit(ICollider& a, ICollider& b)
 {
-	//カウンターが敵弾を跳ね返した場合は専用処理を行う
-	bool isCounterVsEnemyBullet;
-	if ((a.GetTag() == ColliderTag::Counter && b.GetTag() == ColliderTag::EnemyBullet) ||
-	(a.GetTag() == ColliderTag::EnemyBullet && b.GetTag() == ColliderTag::Counter))
+	if (IsTagPair(a, b, ColliderTag::Counter, ColliderTag::EnemyBullet))
 	{
-		isCounterVsEnemyBullet = true;
-	}
-	else isCounterVsEnemyBullet = false;
-
-	//カウンター成功の場合
-	if (isCounterVsEnemyBullet)
-	{
-		//タグが敵弾の方のコライダーを保持しておく
-		ICollider* pBulletCollider = &a;
-		if (a.GetTag() != ColliderTag::EnemyBullet)
-		{
-			pBulletCollider = &b;
-		}
-		//敵弾反射の関数にそのコライダーを渡す
-		ReflectEnemyBullet(static_cast<BulletCollider&>(*pBulletCollider));
+		//カウンターが敵弾を跳ね返した場合は専用処理を行う
+		//タグが敵弾の方のコライダーを、敵弾反射の関数に渡す
+		ICollider& bulletCollider = (a.GetTag() == ColliderTag::EnemyBullet) ? a : b;
+		ReflectEnemyBullet(static_cast<BulletCollider&>(bulletCollider));
 		//カウンター成功時のリアクション
 		StartCounterReaction();
-
-		//お互いの反応はそれぞれのコライダーに任せる
-		a.OnCollision(b);
-		b.OnCollision(a);
-		return;
 	}
-
-	//ボスのビームの先端とカウンターのコライダーが当たった時のみ
-	//カウンターがビームを跳ね返した場合は専用処理を行う
-	bool isCounterVsBossBeam;
-	if ((a.GetTag() == ColliderTag::Counter && b.GetTag() == ColliderTag::BossBeamTip) ||
-	(a.GetTag() == ColliderTag::BossBeamTip && b.GetTag() == ColliderTag::Counter))
+	else if (IsTagPair(a, b, ColliderTag::Counter, ColliderTag::BossBeamTip))
 	{
-		isCounterVsBossBeam = true;
-	}
-	else isCounterVsBossBeam = false;
-
-	//カウンター成功の場合
-	if (isCounterVsBossBeam)
-	{
-		//スローと揺れを起こす(跳ね返す処理はOnCollisionで行う)
+		//カウンターがボスのビームを跳ね返した場合は、スローと揺れを起こす
+		//(跳ね返す処理はOnCollisionで行う)
 		StartCounterReaction();
 	}
 
 	//判定の組み合わせ上、プレイヤーが関わる衝突はすべてプレイヤーの被弾
 	bool isPlayerHit = a.GetTag() == ColliderTag::Player || b.GetTag() == ColliderTag::Player;
-
 	if (isPlayerHit)
 	{
-		//多段ヒット防止
-		ICollider& other = (a.GetTag() == ColliderTag::Player) ? b : a;
-		DamageSource source;
-		if (TryGetDamageSource(other, source))
-		{
-			//当たったことを記録
-			m_hitSourcesThisFrame.insert(source);
-
-			//既にこのダメージ源に当たっている場合は処理を行わない
-			std::shared_ptr<Player> pPlayer = m_pPlayer.lock();
-			if (pPlayer->IsTakingDamageFrom(source)) return;
-			pPlayer->StartTakingDamage(source);
-		}
+		//プレイヤーでない方がダメージ源。多段ヒットなら処理を行わない
+		ICollider& opponentCollider = (a.GetTag() == ColliderTag::Player) ? b : a;
+		if (!TryStartPlayerDamage(opponentCollider)) return;
 	}
 
 	//お互いの反応はそれぞれのコライダーに任せる
@@ -440,6 +415,22 @@ void CollisionManager::OnHit(ICollider& a, ICollider& b)
 		//カメラを揺らす
 		m_pCamera.lock()->OnShake(shake_power, shake_frame);
 	}
+}
+
+bool CollisionManager::TryStartPlayerDamage(const ICollider& opponentCollider)
+{
+	//触れ続けている間は1回しかダメージを与えない相手でなければ、毎回ダメージを受ける
+	DamageSource damageSource;
+	if (!TryGetDamageSource(opponentCollider, damageSource)) return true;
+
+	//当たったことを記録
+	m_hitSourcesThisFrame.insert(damageSource);
+
+	//既にこのダメージ源に当たっている場合はダメージを受けない
+	std::shared_ptr<Player> pPlayer = m_pPlayer.lock();
+	if (pPlayer->IsTakingDamageFrom(damageSource)) return false;
+	pPlayer->StartTakingDamage(damageSource);
+	return true;
 }
 
 void CollisionManager::StartCounterReaction()

@@ -3170,3 +3170,21 @@
   - 調べるときの実験(元に戻した): `camera_near`を50→5にするとボスの目が暗くなった(nearを下げると深度の精度が粗くなる副作用と思われる)。ロケットの件の原因はnearではなかった。
 - **ゲームで確認OK**: 跳ね返したロケットの見た目・速さ(ユーザー「良い感じ」)、ロケットが見えなくなる件。爆発の大きさ(4.0)とカウンターのとき火花になるかも、ユーザーが確認OK。
 - **コスト表**: 38行(ポッドにいつでも当たる)を実コスト0.5で完了、41行(ロケットの攻撃)を実コスト5で完了にした(ユーザーの申告)。ロケットの見た目・爆発・見えなくなる件は41行に含めた。次の大きいものは39行の形態変化(3h)→42行の第二形態のリズム。
+
+## 2026-11-29: 2面ボスの「扉」のエフェクト(Claude が Effekseer MCP で作成。コードは変更なし)
+- **ファイル**: [Data/Effect/BossShutter/](Data/Effect/BossShutter/)の`Shutter.efkefc`(編集用)・`Shutter.efk`(ゲーム用、**拡大率50**で書き出し)、`Texture/SH_*.png`(自作6枚、最大256×128)。作り方は[tools/make_efkproj.ps1](Data/Effect/BossShutter/tools/make_efkproj.ps1)(数値・色・式はここ)と[tools/gen_shutter_tex.ps1](Data/Effect/BossShutter/tools/gen_shutter_tex.ps1)。確認画像は[tools/review/compare_states.png](Data/Effect/BossShutter/tools/review/compare_states.png)。
+- **約束**: 扉の中心が原点、XY平面(プレイヤーは-Z側から来る)。読み込み倍率1.0の前提(ゲーム単位のまま渡せば、見た目の範囲=幅×高さ)。寿命は約27分(実質ずっと)なので、コードの`Stop`で止める。
+- **動的パラメーター**(毎フレーム`SetDynamicInput`): `@In0`=幅(ゲーム単位、3600前後)、`@In1`=高さ(1000前後)、`@In2`=閉じ具合(0=開〜1=閉)、`@In3`=震える強さ(0〜1)。**0〜1への切り詰めはコード側で**(式でmin/maxが使えない)。薄れは`SetColor`のアルファ(全体の乗算で全ノードが薄くなることを確認)。
+- **構成(ノード8)**: `Mirror`(None、円周2分割で0°/180°の2個。子は左半分だけ描けば点対称で右半分が出る)の下に、`FrameDark`(通常、枠の後ろの暗い帯)・`PlateDark`(通常、板の暗い赤)→子`PlateGrid`(加算、横スラット)・`Edge`(加算、板の先の縦の光=閉まると中央の継ぎ目)・`FrameCyan`(加算)・`FrameHot`(通常、オレンジの枠)・`Spark`(加算、縁の火花)。板の幅=半分の幅×(In2+0.08×In3×(1−In2))で、左右の縁から中央へ伸びる。震えると縁から少しのぞいて、位置がフレームごとにがたつく。
+- **色の出し分け**: 色は動的パラメーターで変えられないので、シアンの枠とオレンジの枠を「時間から作る乱数」で確率的に出し分けている。暖色度 w=1−(1−0.7×In3²)×(1−In2)²(震え最大で7割、閉まると1)。途中はチラつく(電子ノイズのつもり)。オレンジの枠は通常ブレンドなので、重なってもオレンジが勝つ(加算だと白くなった)。
+- **学び**: ①**位置/大きさの最小と最大の両方に同じ式を入れると、式が2回計算され、その間の乱数になる**。`rand()`で0/1に出し分けると半端な大きさになった→同じフレームなら同じ値になる`sin(@GTime×数)`を使う。②その掛け数は、1フレームの位相の進みが2πの倍数に近いと値がゆっくりしか変わらない(4513.7は1フレームで−0.17ラジアンしか進まなかった)→黄金角(約2.4ラジアン/フレーム)になる3913.9にした。③エディタのプレビューの画角はゲーム(縦90°)よりずっと狭い。ゲームの距離d(カメラから扉まで、ゲーム単位)は、エディタのカメラ距離≒0.072×dで同じ大きさに見える(幅640×高さ360で撮ったとき)。④背景画像(BackgroundImage)は`capture_frame`に写らない→背景色で確認した。
+- **確認(エディタ、ゲームのカメラ相当: 250上から水平に前を見る)**: 約3000でも開(シアンの枠だけ)と閉(赤橙の面+白い継ぎ目)の違いははっきり。曇り空(灰色)・海(紺)の両方で、暗い帯のおかげで輪郭が見える。約500では扉が画面いっぱいで、閉まっているときは赤橙の壁になる。**ゲーム内では未確認**(ブルームなし、雨・ビル・ボスの網との重なりは見ていない)。
+- **コード側でやること(ユーザー)**: `Play`→毎フレーム`SetDynamicInput`(0〜3)、薄れは`SetColor(…, アルファ)`、終わったら`Stop`。当たり判定は扉の中心から±幅/2・±高さ/2(厚み約100)。
+
+## 2026-11-29: CollisionManagerの入れ子の整理(挙動は変えない。ユーザーの依頼でClaudeが.h/.cppを直接変更、この作業だけの許可)
+- **やったこと**: `for`/`if`の入れ子が深い3か所を、関数に切り出して浅くした。ビルドOK(Debug x64)。**ゲームでの確認はまだ**(弾・カウンター・プレイヤーの被弾が今までどおりか)。
+- **[IsHit](Manager/CollisionManager.cpp#L108)**: 形1組の判定を`IsHitShape`に出し、球が先になるよう入れ替えて、A/Bの順序違いの分岐(5本)を3本(球×球・球×メッシュ・球×カプセル)にした。`IsHit`は`for→for→if`の3段だけ。球が絡まない組み合わせ(Boxなど)は今までどおり`false`。**Boxの判定を足すときは`IsHitShape`の`switch`に足す**。
+- **[Update](Manager/CollisionManager.cpp#L242)**: 約125行→約20行。集める([CollectColliders](Manager/CollisionManager.cpp#L271))、組み合わせの判定([CheckHitBetween](Manager/CollisionManager.cpp#L344))、離れたダメージ源の通知([NotifyLeftDamageSources](Manager/CollisionManager.cpp#L359))に分けた。7回繰り返していた「lock→nullなら飛ばす→keepAliveに入れる→登録」は、[ForEachAlive](Manager/CollisionManager.cpp#L158)(テンプレート)にまとめた。プレイヤーとボスもkeepAliveに入れた(元は`Update`のローカル変数で保持していたのと同じ目的)。死んだ敵の削除は`std::erase_if`に。
+- **[OnHit](Manager/CollisionManager.cpp#L374)**: タグの組み合わせ判定を`IsTagPair`([149行](Manager/CollisionManager.cpp#L149))に。`bool x; if(..)x=true; else x=false;`をやめた。カウンター×敵弾の早期`return`は、後ろの処理がどれも通らない(プレイヤー以外・ビーム以外)ので、`if / else if`にして`OnCollision`の重複を消した。多段ヒット防止は[TryStartPlayerDamage](Manager/CollisionManager.cpp#L412)に出して、早期`return`にした。
+- **ヘッダ**: [CollisionManager.h](Manager/CollisionManager.h)に`ColliderMap`と新しい非公開関数4つ。`ICollider.h`と`<map>`をinclude。
+- **元に戻したいとき**: 変更前のコピーは`%TEMP%`の`CollisionManager.cpp.bak`・`.h.bak`(消えているかもしれないので、gitで戻すのが確実)。

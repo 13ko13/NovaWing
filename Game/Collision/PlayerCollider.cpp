@@ -6,15 +6,17 @@
 namespace
 {
 	//ワームエネミー(頭・胴体共通)に接触した際のプレイヤーへのダメージ
-	constexpr int worm_contact_damage = 20;
+	constexpr int worm_contact_damage = 10;
 	//プレイヤーが岩に当たった時のダメージ
-	constexpr int hit_rock_damage = 20;
+	constexpr int hit_rock_damage = 10;
 	//プレイヤーがビルに当たった時のダメージ
-	constexpr int hit_building_damage = 20;
+	constexpr int hit_building_damage = 10;
 	//突進する敵に当たった時のダメージ
-	constexpr int hit_rush_enemy_damage = 20;
+	constexpr int hit_rush_enemy_damage = 10;
 	//2ステージ目のボスの網攻撃で食らうダメージ数
 	constexpr int hit_net_damage = 30;
+	//2ステージ目のボスの扉攻撃で食らうダメージ数
+	constexpr int hit_shutter_damage = 40;
 }
 
 PlayerCollider::PlayerCollider(Player& owner) :
@@ -54,7 +56,9 @@ void PlayerCollider::OnCollision(const ICollider& other)
 	case ColliderTag::BossNet:
 		m_owner.TakeDamage(hit_net_damage);
 		break;
-		
+	case ColliderTag::BossShutter:
+		m_owner.TakeDamage(hit_shutter_damage);
+		break;
 	default:
 		break;
 	}
