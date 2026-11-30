@@ -14,6 +14,7 @@
 #include "Game/Collision/CapsuleShape.h"
 #include "Game/Collision/GunshipBossBodyCollider.h"
 #include "Game/GameObjects/Bullet/BulletBase.h"
+#include "GunshipBossFormChangeState.h"
 
 namespace
 {
@@ -173,6 +174,21 @@ void GunshipBoss::Update()
 	m_pWeakSphereRight->Update(weakBonePosR, weak_sphere_radius);
 	//胴体のカプセルの更新
 	UpdateBodyCapsule();
+
+	//第二形態への移行
+	//まだ第二形態ではなくHPが最大HPの半分以下だったら移行する
+	if (!m_isSecondForm && GetHealth() <= GetMaxHealth() / 2)
+	{
+		m_pState->Exit();//終了処理
+		//次のステートに切り替える
+		m_pState = std::make_shared<GunshipBossFormChangeState>(
+			std::static_pointer_cast<GunshipBoss>(shared_from_this())
+		);
+		m_pState->Enter();//初期化
+
+		//第二形態に切り替えたことを保存しておく
+		m_isSecondForm = true;
+	}
 }
 
 std::vector<ICollider*> GunshipBoss::GetColliders()

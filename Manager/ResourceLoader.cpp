@@ -270,6 +270,7 @@ namespace
 		{ ResourceLoader::EffectID::BossNetWarning,{ boss_net_warning_eff_path, boss_net_warning_eff_scale } },//網の予告の線
 		{ ResourceLoader::EffectID::BossNetLaser,{ boss_net_laser_eff_path, boss_net_laser_eff_scale } },//網の本番の線
 		{ ResourceLoader::EffectID::BossNetStreak,{ boss_net_streak_eff_path, boss_net_streak_eff_scale } },//網の発射口から線の先端への光の筋
+		{ ResourceLoader::EffectID::BossShutter,{ boss_shutter_eff_path, boss_shutter_eff_scale } },//扉
 		{ ResourceLoader::EffectID::BossShield,{ boss_shield_effect_path, boss_shield_eff_scale } },//無敵シールド
 		{ ResourceLoader::EffectID::BossDeath,{ boss_death_eff_path, boss_death_eff_scale } },//死亡
 
@@ -578,6 +579,7 @@ void ResourceLoader::InitSceneResources()
 		EffectID::SummonFloating, EffectID::SummonWorm,
 		EffectID::BossBeam, EffectID::BossShield, EffectID::BossDeath, EffectID::Splash,
 		EffectID::BossNetWarning, EffectID::BossNetLaser, EffectID::BossNetStreak,
+		EffectID::BossShutter,
 		EffectID::Rain
 	};
 	game.sounds = {

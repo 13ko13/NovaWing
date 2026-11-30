@@ -21,8 +21,10 @@ public:
 
 	//扉攻撃の当たり判定が有効かを返す
 	bool IsShutterHitActive() const;
-	//扉攻撃の判定で使用するBoxを返す
-	const std::shared_ptr<BoxShape>& GetShutterBox() const { return m_shutterBox; }
+	//左の板の判定の箱を返す
+	const std::shared_ptr<BoxShape>& GetLeftPlateBox() const { return m_leftPlateBox; }
+	//右の板の判定の箱を返す
+	const std::shared_ptr<BoxShape>& GetRightPlateBox() const { return m_rightPlateBox; }
 
 private:
 	//攻撃の段階
@@ -36,7 +38,7 @@ private:
 	};
 
 	//現在の段階
-	ShutterPhase m_phase;
+	ShutterPhase m_phase = ShutterPhase::Wait;
 	//扉の段階を変更する
 	void ChangePhase(ShutterPhase nextPhase);
 
@@ -47,12 +49,20 @@ private:
 	void UpdateClosed();//閉じた後
 	void UpdateFadeOut();//消える
 
+	//閉じ具合に合わせて左右の板の判定の箱を更新する
+	void UpdatePlateBoxes(float closeProgress);
+
 private:
-	//扉攻撃の当たり判定に使用する箱
-	std::shared_ptr<BoxShape> m_shutterBox;
+	//左の板の判定の箱
+	std::shared_ptr<BoxShape> m_leftPlateBox;
+	//右の板の判定の箱
+	std::shared_ptr<BoxShape> m_rightPlateBox;
 
 	//時間
 	int m_frame = 0;
 	//扉の位置の中心
 	Vector3 m_shutterPos;
+
+	//扉エフェクトのハンドル
+	int m_shutterEffectH = -1;
 };

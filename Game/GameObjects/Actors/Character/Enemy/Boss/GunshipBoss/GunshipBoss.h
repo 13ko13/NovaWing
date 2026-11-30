@@ -79,6 +79,9 @@ public:
 	//カメラを返す
 	std::weak_ptr<CameraBase> GetCamera() const { return m_pCamera; }
 
+	//現在第二形態かを返す
+	bool IsSecondForm() const { return m_isSecondForm; }
+
 private:
 	//ステートの更新
 	void UpdateState();
@@ -129,4 +132,7 @@ private:
 	AttackType m_prevAttackType = AttackType::Max;
 	//同じ攻撃が続いた回数
 	int m_sameAttackCount = 0;
+
+	//第二形態か
+	bool m_isSecondForm = false;
 };

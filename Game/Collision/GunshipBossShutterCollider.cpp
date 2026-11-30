@@ -18,14 +18,11 @@ std::vector<std::shared_ptr<ColliderShape>> GunshipBossShutterCollider::GetColli
 	std::shared_ptr<GunshipBossShutterState> shutterState =
 		std::dynamic_pointer_cast<GunshipBossShutterState>(m_owner.GetCurrentState());
 
-	//扉攻撃のboxをうけとる　
-	std::shared_ptr<BoxShape> box = shutterState->GetShutterBox();
-	//ColliderShapeの配列に入れて返す
-	std::vector<std::shared_ptr<ColliderShape>> colliders;
-	colliders.push_back(box);
+	//扉攻撃中でなければ判定はない
+	if (shutterState == nullptr) return {};
 
-	//ColliderShapeとして返す
-	return colliders;
+	//左右の板の箱を返す
+	return { shutterState->GetLeftPlateBox(), shutterState->GetRightPlateBox() };
 }
 
 ColliderTag GunshipBossShutterCollider::GetTag() const

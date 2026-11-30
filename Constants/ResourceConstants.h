@@ -203,6 +203,8 @@ namespace
 	constexpr const wchar_t* boss_net_laser_eff_path = L"Data/Effect/BossNet/NetLaser.efk";
 	//2面ボスの網の発射口から線の先端へ伸びる光の筋
 	constexpr const wchar_t* boss_net_streak_eff_path = L"Data/Effect/BossNet/NetStreak.efk";
+	//2面ボスの扉
+	constexpr const wchar_t* boss_shutter_eff_path = L"Data/Effect/BossShutter/Shutter.efk";
 	//ボスの無敵エフェクト
 	constexpr const wchar_t* boss_shield_effect_path = L"Data/Effect/BossShield/BossShield.efk";
 	//ヒットエフェクト(敵味方共通)
@@ -283,6 +285,8 @@ namespace
 	constexpr float boss_net_warning_eff_scale = 1.0f;
 	constexpr float boss_net_laser_eff_scale = 1.0f;
 	constexpr float boss_net_streak_eff_scale = 1.0f;
+	//扉のエフェクトも拡大率50で書き出し済みなので読み込み倍率は1.0(幅・高さはゲームの単位のまま渡す)
+	constexpr float boss_shutter_eff_scale = 1.0f;
 	constexpr float boss_shield_eff_scale = 4.0f;
 	constexpr float hit_effect_scale = 4.0f;
 	constexpr float boss_death_eff_scale = 1.0f;

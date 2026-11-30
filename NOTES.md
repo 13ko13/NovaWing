@@ -3188,3 +3188,16 @@
 - **[OnHit](Manager/CollisionManager.cpp#L374)**: タグの組み合わせ判定を`IsTagPair`([149行](Manager/CollisionManager.cpp#L149))に。`bool x; if(..)x=true; else x=false;`をやめた。カウンター×敵弾の早期`return`は、後ろの処理がどれも通らない(プレイヤー以外・ビーム以外)ので、`if / else if`にして`OnCollision`の重複を消した。多段ヒット防止は[TryStartPlayerDamage](Manager/CollisionManager.cpp#L412)に出して、早期`return`にした。
 - **ヘッダ**: [CollisionManager.h](Manager/CollisionManager.h)に`ColliderMap`と新しい非公開関数4つ。`ICollider.h`と`<map>`をinclude。
 - **元に戻したいとき**: 変更前のコピーは`%TEMP%`の`CollisionManager.cpp.bak`・`.h.bak`(消えているかもしれないので、gitで戻すのが確実)。
+### 2026-11-30 ノート確認・日程
+- アルファ終了12/3まで残り4日(今日を含む)、アルファ残り59.5h(S 36h・A 3.5h・B 15.5h・C 4.5h)、1日平均約2.0h。Claudeが「ボスの8h(扉4・形態変化3・第二形態のリズム1)だけ残してほかはベータへ」と提案したが、**ユーザー決定: 移さない、コスト表はそのまま**。
+- コスト表131行「HPゲージの表示ズレ修正」は11/27に直した内容(3つのゲージの余白を消して位置をコードで指定、ゲームで確認OK)。完了にするには実コストをユーザーに聞く。
+- 扉の攻撃の続き: [GunshipBossShutterState.h:39](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossShutterState.h#L39)の`m_phase`に初期値がない(`Wait`にしないと、最初の段階が不定)。扉のエフェクトはまだ`EffectID`に登録されていない(ゲームで出すには登録が要る)。
+- **(11/30)扉のエフェクトを登録した(Claude、ユーザー依頼)**: [ResourceLoader.h:187](Manager/ResourceLoader.h#L187)の`EffectID::BossShutter`、[ResourceConstants.h](Constants/ResourceConstants.h)の`boss_shutter_eff_path`(`Data/Effect/BossShutter/Shutter.efk`)・`boss_shutter_eff_scale`(1.0、拡大率50で書き出し済みなので網と同じ)、[ResourceLoader.cpp](Manager/ResourceLoader.cpp)の対応表とゲームシーンの`game.effects`。ビルドOK。扉のステートの続き(m_phaseの初期値、Play/Stop、SetDynamicInput、予備動作、m_frame++)はユーザー。
+- **(11/30)扉の当たり判定を、エフェクトの板と同じ動きにした(Claude、ユーザー依頼「それやってくれない？」)**: ユーザー「閉まっているエフェクトそのものに判定が欲しい」。エフェクトの板は左右の縁から真ん中へ伸び、1枚の幅は「扉の半分の幅×閉じ具合」なので、判定も左右の板の箱2つにして同じ幅で縁に寄せる。
+  - [GunshipBossShutterState.h](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossShutterState.h): `m_shutterBox`→`m_leftPlateBox`/`m_rightPlateBox`、`GetLeftPlateBox`/`GetRightPlateBox`、`UpdatePlateBoxes(閉じ具合)`。
+  - [GunshipBossShutterState.cpp](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossShutterState.cpp): `Enter`で幅0、`UpdateClose`で閉じ具合に合わせて伸ばす。当たるのは`Close`と`Closed`の間(`IsShutterHitActive`)。閉まりかけの間は真ん中が空いているので、真ん中を抜ければ当たらない。デバッグ表示で当たる間だけ赤い箱を描く。`UpdateClose`の移る条件を`>`→`>=`(閉じ具合が1を超えないように)。
+  - [GunshipBossShutterCollider.cpp](Game/Collision/GunshipBossShutterCollider.cpp#L15-L25)の`GetCollision`は左右の箱2つを返す(扉攻撃中でなければ空)。
+  - 震えるときに板が縁から少しのぞく分(最大で幅の8%)は判定に入れていない(小さいので、プレイヤーに有利なほう)。ビルドOK、**ゲームで未確認**。残り: `FadeOut`(薄れて消える→次のステートへ)。
+- **(11/30)扉の攻撃をひと通り書いた(ユーザー実装)**: [GunshipBossShutterState.cpp](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossShutterState.cpp)。`Enter`で扉の位置にエフェクトを出して幅(3600)・高さ(1000)を渡す→`Wait`(扉のzとプレイヤーのzの差が`shake_start_dist`(1800)より小さくなったら)→`Shake`(震える強さを80Fで0→1、エフェクトの3番)→`Close`(閉じ具合を8Fで0→1、エフェクトの2番、板の判定の箱も伸ばす)→`Closed`(60F)→`FadeOut`([205-225行](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossShutterState.cpp#L205-L225)、`SetColor`のアルファを30Fで255→0、式は`(1−m_frame/fade_frame)×255`をユーザーが導いた)→移動のステートへ。`Exit`でエフェクトを`Stop`。`m_frame`は`Update`の最初で増やす。終わりの条件は`>=`(`>`だと最後の1Fで割合が1を超え、アルファが負になって濃く戻る)。ビルドOK・警告なし、**ゲームで未確認**。
+- **(11/30)扉の攻撃、ゲームで確認OK(ユーザー「いい感じ」)**。コスト表40行(扉の攻撃、見積4h)を完了にする(実コストはユーザーに確認中)。
+- **(11/30)コスト表**: 40行(扉の攻撃)を実4hで完了、131行(HPゲージの表示ズレ修正)を実1hで完了(ユーザーの申告)。アルファの残りは54h。
