@@ -135,6 +135,8 @@ public:
 		BossNormal,//ボスの法線マップ
 		Boss2Emission,//2面のボスのエミッション
 		Boss2EmissionVent,//2面のボスのエミッション(放熱中の赤い版)
+		Boss2EmissionSecondForm,//2面のボスの第二形態のエミッション
+		Boss2EmissionSecondFormVent,//2面のボスの第二形態のエミッション(放熱中)
 		Boss2Normal,//2面のボスの法線マップ
 		Boss2Metallic,//2面のボスのメタリックマップ(滑らかさ)
 

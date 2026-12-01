@@ -10,6 +10,8 @@
 # - 色はこのスクリプトのマテリアルで決め、bake_boss2.py が5種類の出力
 #   (OUT_COLOR / OUT_SPEC / OUT_EMIT / OUT_EMIT_VENT / OUT_NORMAL)を画像に焼き付ける。
 #   色の値は「PNGに入る値(ゲームのシェーダーがそのまま計算に使う値)」で書く。
+# - 第二形態(NOTES.md「2026-12-01 第二形態の見た目」): 肩当てがはじけ飛んで光る芯、頭の角、背中の刃の翼。
+#   光る所はマゼンタ(黄色=弱点・赤=ダメージと混ぜない)。発光の画像は第二形態用の3枚(OUT_EMIT_F2…)も焼く。
 
 import bpy
 import bmesh
@@ -290,10 +292,11 @@ SURF = {}
 
 
 def make_mat(name, base=None, spec=0.3, panel=1.0, wear=1.0, dirt=1.0, pscale=1.0,
-             emit=None, emit_vent=None, emit_dmg=None, base_fn=None, emit_fn=None, emit_dmg_fn=None,
+             emit=None, emit_vent=None, emit_dmg=None, emit_f2=None, base_fn=None, emit_fn=None, emit_dmg_fn=None,
              surface=True, smooth=0.4):
     """base: PNGに入るベース色。spec: ツヤ(アルファ。SPEC_IN_ALPHA のときだけ使う)。emit: 通常の発光。emit_vent: 放熱中の発光(省略時は emit)
     emit_dmg: 弱点にダメージが入ったときの発光(省略時は放熱中と同じ。ダメージが入るのは放熱中だけなので、放熱中の画像が土台)
+    emit_f2: 第二形態の発光(通常・放熱中・ダメージのどれでも同じ)。省略時は第一形態と同じ
     emit_dmg_fn(g): ダメージの発光をノードで作る関数(省略時は emit_fn と同じ)
     smooth: 滑らかさ(Boss2_Metallic.png の R)。ゲームのシェーダーで ツヤ = dot^(R*34+1)。
             このシェーダーは滑らかさが低いほどツヤが広く明るく出るので、白く飛ばないよう高めにする
@@ -332,17 +335,24 @@ def make_mat(name, base=None, spec=0.3, panel=1.0, wear=1.0, dirt=1.0, pscale=1.
     oe = g.node("ShaderNodeEmission", name="OUT_EMIT")
     ov = g.node("ShaderNodeEmission", name="OUT_EMIT_VENT")
     od = g.node("ShaderNodeEmission", name="OUT_EMIT_DAMAGE")
+    # 第二形態の3枚(通常 / 放熱中 / ダメージ)
+    oe2 = g.node("ShaderNodeEmission", name="OUT_EMIT_F2")
+    ov2 = g.node("ShaderNodeEmission", name="OUT_EMIT_F2_VENT")
+    od2 = g.node("ShaderNodeEmission", name="OUT_EMIT_F2_DAMAGE")
     black = (0.0, 0.0, 0.0, 1.0)
     if emit_sock is not None:
-        g.set(oe.inputs["Color"], emit_sock)
-        g.set(ov.inputs["Color"], emit_sock)
-        g.set(od.inputs["Color"], emit_dmg_fn(g) if emit_dmg_fn is not None else emit_sock)
+        dmg_sock = emit_dmg_fn(g) if emit_dmg_fn is not None else emit_sock
+        for node, sock in ((oe, emit_sock), (ov, emit_sock), (od, dmg_sock),
+                           (oe2, emit_sock), (ov2, emit_sock), (od2, dmg_sock)):
+            g.set(node.inputs["Color"], sock)
     else:
-        oe.inputs["Color"].default_value = (*emit, 1.0) if emit is not None else black
         ev = emit_vent if emit_vent is not None else emit
-        ov.inputs["Color"].default_value = (*ev, 1.0) if ev is not None else black
         ed = emit_dmg if emit_dmg is not None else ev
-        od.inputs["Color"].default_value = (*ed, 1.0) if ed is not None else black
+        for node, ec in ((oe, emit), (ov, ev), (od, ed)):
+            node.inputs["Color"].default_value = (*ec, 1.0) if ec is not None else black
+        for node, ec in ((oe2, emit), (ov2, ev), (od2, ed)):
+            ec = emit_f2 if emit_f2 is not None else ec
+            node.inputs["Color"].default_value = (*ec, 1.0) if ec is not None else black
     on = g.node("ShaderNodeBsdfPrincipled", name="OUT_NORMAL")
     if nrm is not None:
         g.set(on.inputs["Normal"], nrm)
@@ -417,13 +427,24 @@ def build_materials():
         "lens_r": make_mat("B2_LensR", (0.25, 0.2, 0.04), spec=0.05, surface=False, smooth=1.0,
                            emit_fn=lens_fn(lens_r, pod_yellow, (1.0, 0.95, 0.7)),
                            emit_dmg_fn=lens_fn(lens_r, pod_red, (1.0, 0.55, 0.45))),
-        # 目: 青白く(赤は使わない)。白く飛ばない強さ
-        "eye": make_mat("B2_Eye", (0.12, 0.13, 0.15), spec=0.0, emit=(0.62, 0.76, 0.86), surface=False, smooth=1.0),
-        "engine": make_mat("B2_Engine", (0.15, 0.25, 0.32), spec=0.05, emit=(0.4, 0.68, 0.9), surface=False,
-                           smooth=1.0),
-        # 壊れたポッドの中: 赤を使わない(放熱口=弱点の合図と混ぜない)。弱い水色の火花
-        "spark": make_mat("B2_Spark", (0.08, 0.12, 0.14), spec=0.05, emit=(0.22, 0.5, 0.6), surface=False,
+        # 目: 青白く(赤は使わない)。白く飛ばない強さ。第二形態はマゼンタ
+        "eye": make_mat("B2_Eye", (0.12, 0.13, 0.15), spec=0.0, emit=(0.62, 0.76, 0.86),
+                        emit_f2=(0.95, 0.18, 0.7), surface=False, smooth=1.0),
+        "engine": make_mat("B2_Engine", (0.15, 0.25, 0.32), spec=0.05, emit=(0.4, 0.68, 0.9),
+                           emit_f2=(0.85, 0.05, 0.55), surface=False, smooth=1.0),
+        # 壊れたポッドの中(第二形態でしか見えない): マゼンタの小さな火花
+        "spark": make_mat("B2_Spark", (0.08, 0.04, 0.07), spec=0.05, emit=(0.75, 0.1, 0.55), surface=False,
                           smooth=1.0),
+        # 第二形態で光る所(第一形態の画像では光らない)。黄色=弱点・赤=ダメージと混ぜないためマゼンタ
+        # 口と吸気口の羽板: 第一形態は主装甲と同じ見た目
+        "slat": make_mat("B2_Slat", (0.2, 0.215, 0.235), spec=0.3, smooth=0.42, emit_f2=(0.75, 0.02, 0.5)),
+        # すその線: 第一形態は肩当てと同じ灰色
+        "stripe": make_mat("B2_Stripe", (0.34, 0.35, 0.365), spec=0.32, smooth=0.45, emit_f2=(0.75, 0.0, 0.45)),
+        # 第二形態だけの部品(第一形態では隠れているので、どの画像でも光らせておく)
+        "f2_glow": make_mat("B2_F2Glow", (0.15, 0.02, 0.1), spec=0.05, emit=(0.9, 0.12, 0.62), surface=False,
+                            smooth=1.0),
+        "f2_core": make_mat("B2_F2Core", (0.2, 0.03, 0.13), spec=0.05, emit=(1.0, 0.38, 0.82), surface=False,
+                            smooth=1.0),
     }
 
 
@@ -656,7 +677,7 @@ def build_body(P, M):
             top = -0.66
             bot = -1.26 + abs(x) * 0.25
             box(bm, (x, -6.97, (top + bot) / 2), (0.09, 0.12, top - bot))
-    P.add(mouth_slats, M["hull"], B)
+    P.add(mouth_slats, M["slat"], B)
     # ほおの板(顔の下の斜めの面に重ねる)
     P.add(lambda bm: plate(bm, [(1.25, -0.55), (1.92, -0.3), (1.48, -1.15), (1.0, -1.45)], 0.12,
                            (0.0, -6.93, 0.0), (1, 0, 0), (0, 0, 1)), M["accent"], B, bevel=0.03, mirror_bone=B)
@@ -676,7 +697,7 @@ def build_body(P, M):
             for k in range(5):
                 rot = Matrix.Rotation(math.radians(-28), 4, "X")
                 box(bm, (sx * 3.15, -4.86, -0.5 + k * 0.32), (0.82, 0.06, 0.2), rot)
-    P.add(intake_slats, M["hull"], B)
+    P.add(intake_slats, M["slat"], B)
     P.add(lambda bm: [box(bm, (sx * 3.15, -4.785, 0.15), (0.84, 0.015, 1.52)) for sx in (-1, 1)],
           M["scorch"], B)
 
@@ -704,7 +725,7 @@ def build_body(P, M):
         plate(bm, [(-2.4, -1.6), (3.6, -1.35), (3.5, -1.7), (-2.3, -1.95)], 0.12, (0.0, 0.0, 0.0), (0, 1, 0), (0, 0, 1))
         bmesh.ops.transform(bm, matrix=Matrix.Translation((4.74, 0.0, 0.0)) @ Matrix.Rotation(math.radians(-12), 4, "Y"),
                             verts=bm.verts)
-    P.add(skirt_stripe, M["accent"], B, bevel=0.02, mirror_bone=B)
+    P.add(skirt_stripe, M["stripe"], B, bevel=0.02, mirror_bone=B)
     # 横の配管
     P.add(lambda bm: cyl_between(bm, (3.95, -3.2, 1.25), (3.7, 5.2, 1.4), 0.17, 10), M["dark"], B,
           mirror_bone=B)
@@ -846,6 +867,10 @@ def build_arm(P, M):
     for x, ln, yaw, tilt in ((5.8, 1.5, 18, -14), (7.4, 2.3, 22, -24), (9.4, 2.0, 26, -32)):
         P.add(blade(arm_bottom(x), ln, yaw, tilt), M["dark"], R, bevel=0.04, mirror_bone=L)
 
+
+def build_pauldrons(P, M):
+    """肩当てと角(第一形態だけ。第二形態でははじけ飛んで、光る芯が出る)"""
+    R, L = "Arm_R", "Arm_L"
     # 肩当て(いからせた肩)と角
     # 正面から見て、外へ斜めに上がる板(腕の向きにそろえる)。前はすぼめて、後ろは上がる
     pauldron = [(3.0, 1.55), (4.3, 1.2), (6.8, 2.45), (6.95, 3.1), (6.2, 3.45), (3.3, 2.8)]
@@ -1030,6 +1055,86 @@ def build_broken_pod(P, M):
                       for a, b in ((0.4, 0.2), (-0.5, -0.1), (0.1, -0.5))], M["dark"], bone)
 
 
+WING_ROOT = Vector((1.6, 3.4, 3.4))  # 右の翼の付け根(左は X を反転)
+WING_U = Vector((0.62, 0.22, 0.75)).normalized()  # 翼の伸びる向き(外・少し後ろ・上)
+_WING_V0 = Vector((-WING_U.z, 0.0, WING_U.x)).normalized()  # 翼の面の中で WING_U に垂直(内・上)。これだと面は正面を向く
+# 上の縁を後ろへ倒して、正面の面を少し上へ向ける。真正面を向いた平らな板は、カメラの後ろ上から来る光を
+# そのままカメラへ返してしまい、右の翼が白く飛んだ(第1案)
+WING_TILT = math.radians(-35.0)
+WING_V = (_WING_V0 * math.cos(WING_TILT) + WING_U.cross(_WING_V0) * math.sin(WING_TILT)).normalized()
+SHOULDER_CORE = Vector((5.0, -0.3, 2.85))  # 肩の芯の中心
+
+
+def build_second_form(P, M):
+    """第二形態だけで見える部品(最初は非表示)。シルエットと光を大きく変えて「本気を出した」に見せる。
+    - 肩当てがはじけ飛び、むき出しの光る芯(前を向いた円筒)と、めくれた装甲の破片が残る
+    - 頭に、前から後ろへ反る2本の角
+    - 背中に、外へ斜めに開く2枚の刃の翼(下の縁がぎざぎざ、上の縁に光る線)
+    光る所はマゼンタ(黄色=弱点・赤=ダメージと混ぜない)"""
+    R, L, B = "Arm_R", "Arm_L", "Body"
+
+    # 肩の芯: 前から見ると、暗い蓋の周りに光る輪が見える。3本の爪で囲む
+    # (丸く全体が光るとポッドのレンズ=弱点に見えるので、真ん中は暗くする)
+    c = SHOULDER_CORE
+    P.add(lambda bm: cylinder(bm, c, 0.8, 2.4, axis="Y", segments=16), M["f2_core"], R, mirror_bone=L)
+    P.add(lambda bm: cylinder(bm, c + Vector((0.0, -1.18, 0.0)), 0.56, 0.16, axis="Y", segments=16), M["dark"], R,
+          bevel=0.03, mirror_bone=L)
+    P.add(lambda bm: cylinder(bm, c + Vector((0.0, -1.27, 0.0)), 0.3, 0.06, axis="Y", segments=8), M["brass"], R,
+          mirror_bone=L)
+    P.add(lambda bm: cylinder(bm, c + Vector((0.0, 0.6, 0.0)), 1.02, 1.6, axis="Y", segments=16), M["dark"], R,
+          bevel=0.04, mirror_bone=L)
+
+    def core_prongs(bm):
+        for ang in (30, 150, 270):
+            a = math.radians(ang)
+            dvec = Vector((math.cos(a), 0.0, math.sin(a)))
+            c0 = c + Vector((0.0, -0.3, 0.0)) + dvec * 1.05
+            c1 = c + Vector((0.0, -1.45, 0.0)) + dvec * 1.0
+            c2 = c + Vector((0.0, -2.0, 0.0)) + dvec * 0.85
+            up = dvec.cross(Vector((0.0, 1.0, 0.0)))
+            taper(bm, [(c0, 0.26, 0.2), (c1, 0.17, 0.13), (c2, 0.02, 0.02)], up_hint=up)
+    P.add(core_prongs, M["dark"], R, bevel=0.02, mirror_bone=L)
+
+    # めくれた装甲の破片(肩当ての付け根が少し残っている)
+    def shards(bm):
+        for dx, dy, dz, ln, rx, ry in [(-0.9, 0.6, 0.9, 1.6, 30, -25), (0.8, 1.2, 1.0, 1.3, 50, 30),
+                                       (1.3, -0.2, 0.2, 1.1, 15, 70), (-0.2, 1.8, 1.2, 1.2, 65, 5)]:
+            rot = Matrix.Rotation(math.radians(ry), 4, "Y") @ Matrix.Rotation(math.radians(rx), 4, "X")
+            box(bm, c + Vector((dx, dy, dz)), (0.6, ln, 0.14), rot)
+    P.add(shards, M["accent"], R, bevel=0.03, mirror_bone=L)
+
+    # 頭の角: 眉の横から生えて、上・外・後ろへ反る
+    def horns(bm):
+        for sx in (-1, 1):
+            taper(bm, [((sx * 1.55, -6.2, 1.1), 0.45, 0.5), ((sx * 2.35, -5.6, 2.9), 0.32, 0.34),
+                       ((sx * 3.05, -4.6, 4.4), 0.2, 0.2), ((sx * 3.45, -3.2, 5.5), 0.03, 0.03)],
+                  up_hint=(0, -1, 0))
+    P.add(horns, M["dark"], B, bevel=0.03)
+
+    # 背中の翼の台(胴に固定)
+    P.add(lambda bm: box(bm, (1.55, 3.4, 2.95), (1.3, 1.8, 0.9)), M["dark"], B, bevel=0.06, mirror_bone=B)
+
+    # 翼(Wing_R / Wing_L)。形は (a=付け根からの長さ, b=上の縁へ向かう幅) で書く
+    def wing_plate(pts, t):
+        def fn(bm):
+            plate(bm, pts, t, WING_ROOT, WING_U, WING_V)
+        return fn
+    outline = [(-0.6, 0.75), (2.8, 1.35), (6.4, 1.2), (9.8, 0.15),
+               (7.7, -0.45), (8.6, -2.0),
+               (5.9, -0.85), (6.4, -2.6),
+               (3.7, -1.0), (3.9, -2.4),
+               (1.6, -0.95), (-0.6, -0.8)]
+    P.add(wing_plate(outline, 0.3), M["dark"], "Wing_R", bevel=0.04, mirror_bone="Wing_L")
+    # 上の縁の骨(厚い)
+    spar = [(-0.6, 0.75), (2.8, 1.35), (6.4, 1.2), (9.8, 0.15), (6.4, 0.92), (2.8, 1.05), (-0.6, 0.48)]
+    P.add(wing_plate(spar, 0.5), M["accent"], "Wing_R", bevel=0.03, mirror_bone="Wing_L")
+    # 骨のすぐ下の光る線と、真ん中の細い光る線
+    glow = [(-0.3, 0.4), (2.8, 0.95), (6.4, 0.82), (9.0, 0.12), (6.4, 0.6), (2.8, 0.7), (-0.3, 0.16)]
+    P.add(wing_plate(glow, 0.38), M["f2_glow"], "Wing_R", mirror_bone="Wing_L")
+    vein = [(0.3, -0.35), (7.0, 0.05), (7.0, -0.1), (0.3, -0.52)]
+    P.add(wing_plate(vein, 0.36), M["f2_glow"], "Wing_R", mirror_bone="Wing_L")
+
+
 # ------------------------------------------------------------
 # まとめる
 # ------------------------------------------------------------
@@ -1066,6 +1171,9 @@ BONES = [
     ("PodArmor_R_Top", (POD_X, HINGE_Y, POD_Z + ARMOR_W - 0.05), "Pod_R"),
     ("PodArmor_R_Bottom", (POD_X, HINGE_Y, POD_Z - ARMOR_W + 0.05), "Pod_R"),
     ("RocketHatch", tuple(HATCH_HINGE), "Body"),
+    # 第二形態の翼(付け根を軸に、X軸回りで後ろへたたむ)
+    ("Wing_L", (-WING_ROOT.x, WING_ROOT.y, WING_ROOT.z), "Body"),
+    ("Wing_R", tuple(WING_ROOT), "Body"),
     # 目印(形なし)
     ("Muzzle_Net_L", (-POD_X, -4.25, POD_Z), "Pod_L"),
     ("Muzzle_Net_R", (POD_X, -4.25, POD_Z), "Pod_R"),
@@ -1163,7 +1271,12 @@ def build_idle(arm_ob):
         p2 = r(3.0) * math.sin(2.0 * t - 0.7)
         pb["Pod_L"].rotation_euler = (p1, 0.0, p2)
         pb["Pod_R"].rotation_euler = (p1, 0.0, -p2)
-        for name in ("Body", "Arm_L", "Arm_R", "Pod_L", "Pod_R"):
+        # 翼(第二形態だけ見える): 腕よりさらに遅れて、ゆっくり羽ばたく
+        w1 = r(4.0) * math.sin(t - 2.0)
+        w2 = r(3.0) * math.sin(t - 1.4)
+        pb["Wing_L"].rotation_euler = (w1, -w2, 0.0)
+        pb["Wing_R"].rotation_euler = (w1, w2, 0.0)
+        for name in ("Body", "Arm_L", "Arm_R", "Pod_L", "Pod_R", "Wing_L", "Wing_R"):
             pb[name].keyframe_insert("rotation_euler", frame=f, group=name)
         pb["Body"].keyframe_insert("location", frame=f, group="Body")
     return act
@@ -1194,6 +1307,16 @@ def build_action(arm_ob, name, length, keys):
         pb[b].location = (0.0, 0.0, 0.0)
     act.frame_range = (0, length)
     return act
+
+
+def add_bone_keys(arm_ob, act, bone, keys):
+    """act に、ボーン1本だけの回転のキーを足す(ほかのボーンのキーは変えない)。keys: [(フレーム, (x,y,z)度)]"""
+    arm_ob.animation_data.action = act
+    pb = arm_ob.pose.bones[bone]
+    for f, rot in keys:
+        pb.rotation_euler = tuple(math.radians(a) for a in rot)
+        pb.keyframe_insert("rotation_euler", frame=f, group=bone)
+    pb.rotation_euler = (0.0, 0.0, 0.0)
 
 
 VENT = 60.0  # 放熱で装甲が開く角度(遠くでも開いたとわかるよう大きく)
@@ -1273,7 +1396,7 @@ def build_attack_actions(arm_ob):
         (12, {"RocketHatch": {"rot": (0, 0, 0)}}),
     ]))
     # 形態の切り替え 45F: 右上のポッドが壊れた衝撃で、大きく右に傾いてのけぞり、立て直す
-    acts.append(build_action(arm_ob, "Stagger", 45, [
+    stagger = build_action(arm_ob, "Stagger", 45, [
         (0, {"Body": {}}),
         (3, {"Body": {"rot": (-20, 34, 12), "loc": (0.9, 1.6, -1.6)},
              "Arm_R": {"rot": (0, -30, 0)}, "Arm_L": {"rot": (0, -12, 0)}}),
@@ -1282,7 +1405,14 @@ def build_attack_actions(arm_ob):
         (28, {"Body": {"rot": (4, -6, -2), "loc": (0, 0.2, 0.2)},
               "Arm_R": {"rot": (0, 4, 0)}, "Arm_L": {"rot": (0, -4, 0)}}),
         (45, {"Body": {}, "Arm_R": {}, "Arm_L": {}}),
-    ]))
+    ])
+    # 翼: のけぞっている間は後ろへたたんだまま(ゲームはアニメーションを16Fかけて混ぜるので、混ぜ終わるまで待つ)、
+    # 立て直すところで一気に開いて行き過ぎ、小さく揺れて止まる(ギュッとしてパッ)
+    wing_keys = [(0, (-75, 0, 0)), (15, (-75, 0, 0)), (19, (14, 0, 0)), (23, (-6, 0, 0)),
+                 (28, (3, 0, 0)), (33, (0, 0, 0)), (45, (0, 0, 0))]
+    for wing in ("Wing_L", "Wing_R"):
+        add_bone_keys(arm_ob, stagger, wing, wing_keys)
+    acts.append(stagger)
     return acts
 
 
@@ -1290,30 +1420,34 @@ def main():
     cleanup()
     coll = get_collection()
     M = build_materials()
+    # メッシュは3つ: いつも見える本体 / 第一形態だけ(右のポッド・肩当て) / 第二形態だけ(壊れたポッド・肩の芯・角・翼)
+    # ゲームは形態が変わるときに、第一形態だけのメッシュを隠して第二形態だけのメッシュを出す
     P_main = Parts(coll)
     build_body(P_main, M)
     build_arm(P_main, M)
     build_pod(P_main, M, -1)
-    P_podr = Parts(coll)
-    P_podr.count = 500
-    build_pod(P_podr, M, 1)
-    P_broken = Parts(coll)
-    P_broken.count = 800
-    build_broken_pod(P_broken, M)
+    P_first = Parts(coll)
+    P_first.count = 500
+    build_pod(P_first, M, 1)
+    build_pauldrons(P_first, M)
+    P_second = Parts(coll)
+    P_second.count = 800
+    build_broken_pod(P_second, M)
+    build_second_form(P_second, M)
 
     main_ob = join(P_main.list, "Boss2_Main")
-    pod_r_ob = join(P_podr.list, "Boss2_PodR")
-    broken_ob = join(P_broken.list, "Boss2_PodR_Broken")
+    first_ob = join(P_first.list, "Boss2_FirstForm")
+    second_ob = join(P_second.list, "Boss2_SecondForm")
 
-    make_uvs([main_ob, pod_r_ob, broken_ob])
+    make_uvs([main_ob, first_ob, second_ob])
 
     arm_ob = build_armature(coll)
-    for ob in (main_ob, pod_r_ob, broken_ob):
+    for ob in (main_ob, first_ob, second_ob):
         bind(ob, arm_ob)
-    # 壊れたポッドは最初は見えない(ゲームでも最初は非表示にする)
-    broken_ob.hide_viewport = False
-    broken_ob.hide_render = True
-    broken_ob.hide_set(True)
+    # 第二形態だけのメッシュは最初は見えない(ゲームでも最初は非表示にする)
+    second_ob.hide_viewport = False
+    second_ob.hide_render = True
+    second_ob.hide_set(True)
 
     idle = build_idle(arm_ob)
     idle.use_fake_user = True
@@ -1321,12 +1455,12 @@ def main():
     arm_ob.animation_data.action = idle
 
     tris = 0
-    for ob in (main_ob, pod_r_ob, broken_ob):
+    for ob in (main_ob, first_ob, second_ob):
         ob.data.calc_loop_triangles()
         tris += len(ob.data.loop_triangles)
     return {"triangles": tris,
             "actions": [a.name for a in [idle] + acts],
-            "objects": [main_ob.name, pod_r_ob.name, broken_ob.name, arm_ob.name],
+            "objects": [main_ob.name, first_ob.name, second_ob.name, arm_ob.name],
             "bones": [b.name for b in arm_ob.data.bones]}
 
 

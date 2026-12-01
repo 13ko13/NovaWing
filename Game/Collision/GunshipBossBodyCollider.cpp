@@ -1,6 +1,7 @@
 ﻿#include "GunshipBossBodyCollider.h"
 #include "Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.h"
 #include "Game/Collision/CapsuleShape.h"
+#include "Game/Collision/SphereShape.h"
 #include "Game/Collision/BulletCollider.h"
 
 GunshipBossBodyCollider::GunshipBossBodyCollider(GunshipBoss& owner) :
@@ -14,6 +15,11 @@ GunshipBossBodyCollider::~GunshipBossBodyCollider()
 
 std::vector<std::shared_ptr<ColliderShape>> GunshipBossBodyCollider::GetCollision() const
 {
+	//第二形態は壊れた右のポッドも胴体と同じ扱いにする
+	if (m_owner.IsSecondForm())
+	{
+		return { m_owner.GetBodyCapsule(), m_owner.GetWeakSphereRight() };
+	}
 	//胴体のカプセルを返す
 	return { m_owner.GetBodyCapsule() };
 }
@@ -31,7 +37,7 @@ void GunshipBossBodyCollider::OnCollision(const ICollider& other)
 		other.GetTag() == ColliderTag::ChargeBullet)
 	{
 		const BulletCollider& bullet = static_cast<const BulletCollider&>(other);
-		//顔に当たったダメージを受ける
+		//顔か壊れたポッドに当たったダメージを受ける
 		m_owner.TakeBulletDamage(bullet.GetOwner(), false);
 	}
 }

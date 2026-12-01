@@ -134,6 +134,10 @@ namespace
 	constexpr const wchar_t* boss2_emission_path = L"Data/Model/Boss2.fbm/Boss2_Emission.png";
 	//放熱中(放熱口が赤く光る)のエミッションマップ
 	constexpr const wchar_t* boss2_emission_vent_path = L"Data/Model/Boss2.fbm/Boss2_Emission_Vent.png";
+	//第二形態のエミッションマップ
+	constexpr const wchar_t* boss2_emission_second_form_path = L"Data/Model/Boss2.fbm/Boss2_Emission_SecondForm.png";
+	//第二形態の放熱中のエミッションマップ
+	constexpr const wchar_t* boss2_emission_second_form_vent_path = L"Data/Model/Boss2.fbm/Boss2_Emission_SecondForm_Vent.png";
 	//ボスHPゲージ
 	constexpr const wchar_t* boss_hp_frame_path = L"Data/Image/HPGauge/BossHPGauge/Boss_HP_Frame.png";
 	constexpr const wchar_t* boss_hp_gauge_path = L"Data/Image/HPGauge/BossHPGauge/Boss_HP_Ber.png";

@@ -2,6 +2,7 @@
 #include "GunshipBoss.h"
 #include "Utility/ModelAnimator.h"
 #include "GunshipBossMoveState.h"
+#include "Manager/EffectManager.h"
 
 namespace
 {
@@ -22,6 +23,12 @@ void GunshipBossFormChangeState::Enter()
 {
 	//よろめきのアニメーションを再生する
 	m_pBoss.lock()->GetAnimator().Play(stagger_anim_name, false);
+
+	//第二形態に切り替える
+	m_pBoss.lock()->ChangeToSecondForm();
+	//爆発エフェクトを壊れる場所に出す
+	m_pBoss.lock()->GetEffectManager().lock()->PlayOneShot(
+		ResourceLoader::EffectID::FloatingDeath, m_pBoss.lock()->GetWeakSphereRight()->GetPos());
 }
 
 void GunshipBossFormChangeState::Update()

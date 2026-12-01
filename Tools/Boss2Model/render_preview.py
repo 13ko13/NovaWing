@@ -265,8 +265,10 @@ POSES = {
     "vent": {"PodArmor_L_Top": (-VENT, 0, 0), "PodArmor_L_Bottom": (VENT, 0, 0),
              "PodArmor_R_Top": (-VENT, 0, 0), "PodArmor_R_Bottom": (VENT, 0, 0)},
     "hatch": {"RocketHatch": (55, 0, 0)},
-    "broken": {},
-    "broken_vent": {"PodArmor_L_Top": (-VENT, 0, 0), "PodArmor_L_Bottom": (VENT, 0, 0)},
+    "second": {},
+    "second_vent": {"PodArmor_L_Top": (-VENT, 0, 0), "PodArmor_L_Bottom": (VENT, 0, 0)},
+    # 形態の切り替えの途中(翼をたたんだまま)
+    "second_folded": {"Wing_L": (-75, 0, 0), "Wing_R": (-75, 0, 0)},
 }
 
 # (名前, カメラ位置, 注視点, 画角, ポーズ, 発光の画像, 黒塗り)
@@ -289,10 +291,18 @@ SHOT_LIST = [
     ("side", (-30.0, 0.0, 2.0), (0.0, 0.0, 1.0), 60, "rest", "Boss2_Emission", False),
     ("top", (0.0, -6.0, 32.0), (0.0, 0.0, 0.0), 70, "rest", "Boss2_Emission", False),
     ("back_3q", (12.0, 22.0, 9.0), (0.0, 0.0, 1.0), 70, "rest", "Boss2_Emission", False),
-    # 第二形態: 右上のポッドが壊れた状態(Boss2_PodR を隠し、Boss2_PodR_Broken を出す)
-    ("broken_game", (0.0, -30.0, -1.5), (0.0, 0.0, 1.5), 32, "broken", "Boss2_Emission", False),
-    ("broken_near", (20.0, -12.0, 7.0), (12.6, 1.5, 4.4), 50, "broken", "Boss2_Emission", False),
-    ("broken_vent", (0.0, -30.0, -1.5), (0.0, 0.0, 1.5), 32, "broken_vent", "Boss2_Emission_Vent", False),
+    # 第二形態(Boss2_FirstForm を隠し、Boss2_SecondForm を出す)
+    ("second_view", (0.0, -30.0, -1.5), (0.0, 0.0, 0.0), 90, "second", "Boss2_Emission_SecondForm", False),
+    ("second_view_silhouette", (0.0, -30.0, -1.5), (0.0, 0.0, 0.0), 90, "second", "Boss2_Emission_SecondForm", True),
+    ("second_game", (0.0, -30.0, -1.5), (0.0, 0.0, 3.0), 38, "second", "Boss2_Emission_SecondForm", False),
+    ("second_vent", (0.0, -30.0, -1.5), (0.0, 0.0, 3.0), 38, "second_vent", "Boss2_Emission_SecondForm_Vent", False),
+    ("second_folded", (0.0, -30.0, -1.5), (0.0, 0.0, 3.0), 38, "second_folded", "Boss2_Emission_SecondForm", False),
+    ("second_3q", (-14.0, -20.0, 5.0), (0.0, 0.0, 2.5), 90, "second", "Boss2_Emission_SecondForm", False),
+    ("second_3q_silhouette", (-14.0, -20.0, 5.0), (0.0, 0.0, 2.5), 90, "second", "Boss2_Emission_SecondForm", True),
+    ("second_near", (20.0, -12.0, 7.0), (10.0, 1.5, 4.4), 55, "second", "Boss2_Emission_SecondForm", False),
+    ("second_back_3q", (12.0, 22.0, 9.0), (0.0, 0.0, 3.0), 70, "second", "Boss2_Emission_SecondForm", False),
+    # 比べる用: 第一形態を第二形態と同じ画角で
+    ("first_game", (0.0, -30.0, -1.5), (0.0, 0.0, 3.0), 38, "rest", "Boss2_Emission", False),
 ]
 
 
@@ -303,8 +313,8 @@ def main():
     black = build_black_material()
     arm = bpy.data.objects.get("Boss2_Armature")
     vl = bpy.context.view_layer
-    broken = bpy.data.objects.get("Boss2_PodR_Broken")
-    pod_r = bpy.data.objects.get("Boss2_PodR")
+    second = bpy.data.objects.get("Boss2_SecondForm")
+    first = bpy.data.objects.get("Boss2_FirstForm")
     os.makedirs(OUT_DIR, exist_ok=True)
     done = []
     try:
@@ -314,11 +324,11 @@ def main():
             if emi not in mats:
                 mats[emi] = build_game_material(tex_dir, emi)
             vl.material_override = black if is_black else mats[emi]
-            is_broken = pose.startswith("broken")
-            if broken is not None:
-                broken.hide_render = not is_broken
-            if pod_r is not None:
-                pod_r.hide_render = is_broken
+            is_second = pose.startswith("second")
+            if second is not None:
+                second.hide_render = not is_second
+            if first is not None:
+                first.hide_render = is_second
             if arm is not None:
                 if arm.animation_data is not None:
                     arm.animation_data.action = None
@@ -329,10 +339,10 @@ def main():
             done.append(p)
     finally:
         vl.material_override = None
-        if broken is not None:
-            broken.hide_render = True
-        if pod_r is not None:
-            pod_r.hide_render = False
+        if second is not None:
+            second.hide_render = True
+        if first is not None:
+            first.hide_render = False
         if arm is not None:
             set_pose(arm, {})
             idle = bpy.data.actions.get("Idle")

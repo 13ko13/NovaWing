@@ -18,8 +18,8 @@
 
 namespace
 {
-	//第二形態になるときに表示する壊れたポッドのボーン名
-	constexpr const wchar_t* broken_pod_bone_name = L"Boss2_PodR_Broken";
+	//第二形態だけの部品のボーン名
+	constexpr const wchar_t* second_form_bone_name = L"Boss2_SecondForm";
 	//待機アニメーション名
 	constexpr const wchar_t* idle_anim_name = L"Boss2_Armature|Idle";
 
@@ -51,7 +51,10 @@ namespace
 	//放熱中のポッドに当たったときのダメージ倍率
 	constexpr float weak_open_damage_rate = 2.0f;
 	//ダメージが減らされる弾のダメージ倍率
-	constexpr float reduced_damage_rate = 1.0f / 20.0f;
+	constexpr float reduced_damage_rate = 1.0f / 10.0f;
+
+	//第一形態だけの部品のボーン名
+	constexpr const wchar_t* first_form_bone_name = L"Boss2_FirstForm";
 }
 
 GunshipBoss::GunshipBoss(GunshipBossData& data) :
@@ -79,11 +82,14 @@ void GunshipBoss::OnInit()
 {
 	//シェーダーに渡す定数バッファを作成(これがないと描画時に空のバッファを使ってしまう)
 	CreateShaderBuffers();
-
-	//第二形態に入ってから表示する壊れたポッドを非表示にしておく
-	m_brokenPodBoneIdx = MV1SearchFrame(m_modelHandle, broken_pod_bone_name);
-	assert(m_brokenPodBoneIdx >= 0 && "ポッドのボーン名を間違えている");
-	MV1SetFrameVisible(m_modelHandle, m_brokenPodBoneIdx, FALSE);
+	
+	//第二形態だけの部品は第二形態に入るまで非表示にしておく
+	m_secondFormBoneIdx = MV1SearchFrame(m_modelHandle, second_form_bone_name);
+	assert(m_secondFormBoneIdx >= 0 && "第二形態の部品のボーン名を間違えている");
+	MV1SetFrameVisible(m_modelHandle, m_secondFormBoneIdx, FALSE);
+	//第二形態で隠す第一形態だけの部品のボーン番号を保存しておく
+	m_firstFormBoneIdx = MV1SearchFrame(m_modelHandle, first_form_bone_name);
+	assert(m_firstFormBoneIdx >= 0 && "第一形態の部品のボーン名を間違えている");
 
 	//弱点の球の初期化
 	InitWeakSphere();
@@ -99,6 +105,7 @@ void GunshipBoss::OnInit()
 		std::static_pointer_cast<GunshipBoss>(shared_from_this()));
 	//ステートの開始処理を呼ぶ
 	m_pState->Enter();
+
 }
 
 void GunshipBoss::InitWeakSphere()
@@ -250,8 +257,13 @@ bool GunshipBoss::CanLockOn() const
 
 Vector3 GunshipBoss::GetLockablePos() const
 {
+	//第二形態は右のポッドが壊れているので左の弱点を返す
+	if (m_isSecondForm)
+	{
+		return m_pWeakSphereLeft->GetPos();
+	}
+
 	//プレイヤーに近い弱点を返す
-	//(第二形態で右のポッドが壊れたら、左だけを返すようにする)
 	//プレイヤーの位置
 	Vector3 playerPos = m_pPlayer.lock()->GetPos();
 	//左右の弱点の位置
@@ -280,6 +292,13 @@ void GunshipBoss::RecordAttack(AttackType currentAttackType)
 		m_prevAttackType = currentAttackType;
 		m_sameAttackCount = 1;
 	}
+}
+
+void GunshipBoss::ChangeToSecondForm()
+{
+	//第一形態だけの部品を隠して、第二形態だけの部品を表示
+	MV1SetFrameVisible(m_modelHandle, m_firstFormBoneIdx, false);
+	MV1SetFrameVisible(m_modelHandle, m_secondFormBoneIdx, true);
 }
 
 void GunshipBoss::UpdateState()
@@ -316,15 +335,21 @@ void GunshipBoss::Draw()
 	const int metalicGraphH = resourceLoader.GetGraphic(
 		ResourceLoader::GraphicID::Boss2Metallic);
 	//エミッションマップ
-	int emissionGraphH = resourceLoader.GetGraphic(
-		ResourceLoader::GraphicID::Boss2Emission);
-	//現在弱点が開いているなら通常とは違うエミッション画像を渡す
-	if (IsWeakOpen())
+	//形態と弱点が開いているかで違う画像を渡す
+	ResourceLoader::GraphicID emissionID = ResourceLoader::GraphicID::Boss2Emission;
+	if (m_isSecondForm && IsWeakOpen())
 	{
-		emissionGraphH = resourceLoader.GetGraphic(
-			ResourceLoader::GraphicID::Boss2EmissionVent
-		);
+		emissionID = ResourceLoader::GraphicID::Boss2EmissionSecondFormVent;//第二形態の放熱中
 	}
+	else if (m_isSecondForm)
+	{
+		emissionID = ResourceLoader::GraphicID::Boss2EmissionSecondForm;//第二形態
+	}
+	else if (IsWeakOpen())
+	{
+		emissionID = ResourceLoader::GraphicID::Boss2EmissionVent;//第一形態の放熱中
+	}
+	const int emissionGraphH = resourceLoader.GetGraphic(emissionID);
 
 	//ハンドルとレジスタ番号をセットで保持しておく
 	std::vector<std::pair<int, int>> textures;

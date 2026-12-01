@@ -14,6 +14,11 @@ GunshipBossWeakCollider::~GunshipBossWeakCollider()
 
 std::vector<std::shared_ptr<ColliderShape>> GunshipBossWeakCollider::GetCollision() const
 {
+	//第二形態は右のポッドが壊れているので左の弱点の球だけ返す
+	if (m_owner.IsSecondForm())
+	{
+		return { m_owner.GetWeakSphereLeft() };
+	}
 	//左右の弱点の球を返す
 	return { m_owner.GetWeakSphereLeft(), m_owner.GetWeakSphereRight() };
 }

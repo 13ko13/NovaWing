@@ -170,6 +170,7 @@
 - `Data/Model/Boss2.fbm/Boss2_Emission.png`(発光・通常。2048。ゲーム側で渡す。ポッドの光る所と蓋は黄色、放熱口は光らない)
 - `Data/Model/Boss2.fbm/Boss2_Emission_Vent.png`(発光・放熱中。放熱口も黄色く光る。壊れた右ポッドは光らない)
 - `Data/Model/Boss2.fbm/Boss2_Emission_Damage.png`(発光・弱点にダメージ。放熱中の画像のポッドの黄色を、蓋・放熱口・光る所すべて赤にしたもの。それ以外(目・噴射口・壊れたポッドの火花)は放熱中と同じ)
+- `Data/Model/Boss2.fbm/Boss2_Emission_SecondForm.png` / `_SecondForm_Vent.png` / `_SecondForm_Damage.png`(第二形態の発光。通常・放熱中・ダメージ。目・噴射口・口と吸気口の羽板・すその線がマゼンタになる。ポッドの黄色と赤は第一形態と同じ)
 - `Data/Model/Boss2.fbm/Boss2_Normal.png`(法線。2048。角の丸め・継ぎ目の溝・ボルトの凹凸入り。**DirectX式**(緑=テクスチャの下向き)。ゲームの中での向きの確認はまだ)
 - マテリアルの値は1面にそろえた(拡散色1.0・自己発光0.5)。
 
@@ -178,8 +179,9 @@
 - 向き: 正面は -Z(網の発射口 z=-430)、左のポッドは -X、上は +Y。
 - 目印の位置(読み込んだときのポーズ。待機の0フレーム目なので少し傾いている): `Muzzle_Net_L` (-1271, 440, -430) / `Muzzle_Net_R` (1280, 415, -430)、`Weak_L` (-1263, 426, 25) / `Weak_R` (1271, 401, 25)、`Muzzle_Rocket_0`〜`3` x=-111/-39/33/105・y 約-282・z -546。
 - `RocketHatch` のボーンはハッチの付け根(y -330・z -190付近)に移した(第1版から変更。名前と親は同じ)。
-- フレーム(名前で探せる): `Body`、`Arm_L`/`Arm_R`、`Pod_L`/`Pod_R`、`PodArmor_L_Top`/`_Bottom`(Rも)、`Pod_R_Broken`、`RocketHatch`、`Muzzle_Net_L`/`_R`、`Muzzle_Rocket_0`〜`3`、`Weak_L`/`_R`。
-- **壊れたポッドの表示**: メッシュのフレーム `Boss2_PodR_Broken` を `MV1SetFrameVisible` で切り替える(最初は非表示にする)。壊れる前のポッドは `Boss2_PodR`。
+- フレーム(名前で探せる): `Body`、`Arm_L`/`Arm_R`、`Pod_L`/`Pod_R`、`PodArmor_L_Top`/`_Bottom`(Rも)、`Pod_R_Broken`、`RocketHatch`、`Wing_L`/`Wing_R`(第二形態の翼)、`Muzzle_Net_L`/`_R`、`Muzzle_Rocket_0`〜`3`、`Weak_L`/`_R`。
+- **形態の見た目の切り替え(12/1から)**: メッシュは3つ。`Boss2_Main`(いつも見える)、`Boss2_FirstForm`(第一形態だけ: 右のポッドと肩当て)、`Boss2_SecondForm`(第二形態だけ: 壊れた右ポッド・肩の光る芯・頭の角・背中の翼。最初は非表示にする)。第二形態になるときに `MV1SetFrameVisible` で `Boss2_FirstForm` を隠して `Boss2_SecondForm` を出し、発光の画像も第二形態用に替える。翼は `Stagger` の15F目までたたんでいて、19F目に一気に開く。
+  - 12/1より前は `Boss2_PodR`(右のポッド)と `Boss2_PodR_Broken`(壊れたポッド)だった。
 - アニメーション(名前は `Boss2_Armature|` が付く。長さは再生の速さ1.0でゲームのフレーム数と同じ):
 
 | 名前 | 長さ | ループ |
