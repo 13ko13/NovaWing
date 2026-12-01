@@ -203,8 +203,7 @@ def setup_boss():
         if o.type == "MESH" and o.name.startswith("Boss2"):
             o.data.materials.clear()
             o.data.materials.append(mat)
-    bpy.data.objects["Boss2_SecondForm"].hide_render = True
-    root = bpy.data.objects.new("BossRoot", None)
+    root =bpy.data.objects.new("BossRoot", None)
     bpy.context.scene.collection.objects.link(root)
     arm.parent = root
     act = next(a for a in bpy.data.actions if a.name.endswith("|Idle"))

@@ -3236,3 +3236,28 @@
 - **次**: ①ゲームで第二形態の見た目を確認 → 形態変化(コスト表39行、見積3h)を完了にする(実コストをユーザーに聞く)。②第二形態の中身(コスト表42行): 1手目は「第一形態では扉を選ばない」([GunshipBossMoveState.cpp:112・123](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossMoveState.cpp#L112)の`AttackType::Max`を形態で分ける。名前の候補は上の「次(第二形態の中身…)」の行)→網を左上→右下の線だけにしてリズムを速く→ロケットを増やす→動きを速く。
 - 任意(案): 形態変化の`Enter`で肩(`Arm_L`/`Arm_R`のボーンの位置)にも爆発を出す。
 - 日程: アルファ終了12/3まで、明日を入れて残り2日。
+### 2026-11-29 扉を形態変化より先に・扉の当たり判定の土台(ユーザー実装、Claudeがレビュー。書き忘れ分を12/1に追記)
+- **決めたこと(ユーザー)**: 形態変化より先に扉の攻撃を作る(時間が足りなくなっても扉は入るように。形態変化は余裕があれば。扉は最初から攻撃の候補に入れ、「第二形態だけ」にするのは後)。扉はモデルなしでエフェクト(電子でできた扉)にする。エフェクトはClaude Desktopに作らせ、プロンプトはClaudeが書いた(出力`Data/Effect/BossShutter/`・拡大率50・動的入力は0=幅/1=高さ/2=閉じ具合/3=震える強さ・薄れ具合は`SetColor`のアルファ・色は開=シアン、閉=オレンジ)。
+- **当たり判定の土台**: 箱の形`BoxShape`(中心と半分の大きさ、`Shape::Box`)。`HitCollision`は「球の中心を、箱の範囲に軸ごとに収めた点」と球の中心の距離が半径以下なら当たり(球が箱の中でも距離0で当たり、特別な処理はいらない)。[IsHitShape](Manager/CollisionManager.cpp)の`switch`に`Box`を足した。`ColliderTag::BossShutter`・`DamageSourceType::Shutter`・`hit_pairs`の`{ BossShutter, Player }`・[PlayerCollider.cpp](Game/Collision/PlayerCollider.cpp)の`hit_shutter_damage`(40、ユーザーが決めた。網は30)・[GunshipBossShutterCollider](Game/Collision/GunshipBossShutterCollider.cpp)。
+- **レビューで直したところ**: `HitCollision`でyとzを収める範囲がxの範囲になっていた/距離を箱の中心から測っていた(どこでも当たりになる)、`Draw`が`color`・`isFill`を無視していた、`PlayerCollider`の`case`と定数名の綴り。
+- **ユーザーの疑問への答え**: 「当たっているのに当たらない」は計算上は起きない。感じるのは(1)すり抜け(判定の実質の厚みは箱の厚み100+球の半径50×2=200で、1フレームの移動30より大きいので今回は大丈夫)、(2)プレイヤーの判定は半径50の球1つで翼の先は含まない、(3)判定は`Closed`の間だけ。
+- この後(11/30)、扉の判定はエフェクトの板と同じ動きの左右2つの箱に変わった(11/30の記録のとおり)。
+### 2026-12-01 ノートを見て(日程の確認)
+- アルファ終了12/3まで、今日を入れて残り3日。コスト表: アルファ残54h(S 32・A 2・B 15.5・C 4.5)、全体の残り98.5h、1日の平均2.03h(必要は残り日数30日で約3.3h/日)。ボスの未完了は37行(赤く点滅1h)・39行(形態変化、実コスト待ち)・42行(第二形態のリズムと速さ1h)・43行(2面の登場演出2h)・32行(ボス死亡1h)・46行(ブースト・ブレーキの距離、B 1.5h)。
+- 次は「第一形態では扉を選ばない」(上の12/1の記録のとおり)。
+### 2026-12-01 第二形態をやめた(ユーザー決定「納得感がない。普通に技が増えるだけにする」。コードの戻しはClaude、ユーザー依頼)
+- **決めたこと(ユーザー)**: 形態変化・第二形態の見た目・網の線が減る・ロケットが増える・動きが速くなる、はすべてやめる。見た目は変えない。**扉だけ、HPが半分以下から出す**。上の「次は第一形態では扉を選ばない」は、この決定で「HPが半分以下から扉」に変わった。
+- **戻したもの**(第二形態の見た目は git の履歴にある: 見た目=`d62bec5`、形態変化のステート=`8223bf7`):
+  - モデルと画像: `Data/Model/Boss2.mv1`・`Boss2.fbm/`を、第二形態の見た目を作る前(`8223bf7`)に戻し、第二形態用の発光画像3枚(`Boss2_Emission_SecondForm*.png`)を消した。`Tools/Boss2Model/`のスクリプトも同じ。[BOSS2_SPEC.md](BOSS2_SPEC.md)は形態の部分を「HPが半分以下から扉が加わるだけ」に直した。
+  - コード: `GunshipBossFormChangeState`(.h/.cpp・vcxprojの登録)を削除。[GunshipBoss.h](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.h)/[.cpp](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp)から`IsSecondForm`・`ChangeToSecondForm`・`m_isSecondForm`・部品名(`Boss2_FirstForm`/`SecondForm`)・`Update`の形態変化・ロックオン位置の分岐・発光画像の切り替えを削除(発光は元どおり「放熱中なら`Boss2EmissionVent`」だけ)。[GunshipBossBodyCollider.cpp](Game/Collision/GunshipBossBodyCollider.cpp)/[GunshipBossWeakCollider.cpp](Game/Collision/GunshipBossWeakCollider.cpp)は元に戻した(右のポッドも通常の弱点)。`ResourceLoader`/`ResourceConstants`の第二形態の発光画像の登録も削除。
+  - **残したもの**: 古いモデルには壊れたポッド(`Boss2_PodR_Broken`)が残っているので、`OnInit`で非表示にするコードは残した(使うのはここだけなのでメンバーをやめてローカル変数に)。`reduced_damage_rate`は1/10のまま(ユーザーが変えた値)。
+- **扉をHPが半分以下から**: [GunshipBossMoveState.cpp](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossMoveState.cpp)の`DecideRandomAttack`で、選べる攻撃の数`selectableAttackNum`を、HPが最大HPの`shutter_start_health_rate`(0.5)以下なら`AttackType::Max`、それより多ければ`AttackType::Shutter`(扉の手前まで)にした。扉は`AttackType`の最後なので、数を1つ減らすだけで選ばれない。同じ攻撃は2回までの処理もこの数で動く。
+- ビルドOK(Debug x64)、**ゲームで未確認**(確認: HPが半分より多い間は網とロケットだけ・半分以下から扉も出る。ボスの見た目が元に戻っている)。
+- **コスト表**: 39行(形態変化)と42行(第二形態のリズムと速さ)は不要になった。どうするかをユーザーに確認中(Claudeは編集していない)。
+### 2026-12-01 モデルから壊れたポッドを外した(ユーザー「消した方が良いと思う。何のためのコードかわからない」。作業はClaude)
+- **理由**: 古いモデルに使わない`Boss2_PodR_Broken`が残っていたため、[GunshipBoss.cpp](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp)に「隠すだけのコード」(定数`broken_pod_bone_name`と`OnInit`の3行)を置いていた。何のためのコードか分かりにくいので、モデル側から消してコードも消した。
+- **スクリプト**([Tools/Boss2Model/](Tools/Boss2Model/)): `build_boss2.py`から`build_broken_pod`・`Pod_R_Broken`ボーン・`B2_Spark`材質(壊れたポッド専用)・`Stagger`の動き・壊れたポッドのメッシュ/UV/バインド/非表示を削除。`bake_boss2.py`/`export_boss2.py`/`render_preview.py`/`movie/build_movie.py`の参照も外した。`mv1check.cpp`の2行は`broken >= 0`のときだけ動くので触っていない(残っても害なし)。
+- **モデルを作り直した**: Blender 5.3(Steam版)を`-b`(画面なし)で動かして build→bake→export、`make_all.ps1`で`.mv1`に変換。`Data/Model/Boss2.mv1`と`Boss2.fbm/`の6枚を差し替え。フレーム23→21個、三角形13064→12224、アニメ9→8本(`Stagger`なし)。**ポッド・弱点・砲口・ハッチの位置は元と同じ**(DxLibで比べて一致。最大xだけ壊れたポッドの分1499→1490)。画像はUVの配置が変わったので6枚とも焼き直し(平均色は数%以内の差)。DxLibで前と斜めから描いて、両方のポッドが出て重なる部品がないことを確認。
+- **ゲーム側**: 上の隠すコードを削除。ビルドOK(Debug x64)、**ゲームで未確認**(確認: 2面のボスが元の見た目で出る・起動で`assert`が出ない)。
+- [BOSS2_SPEC.md](BOSS2_SPEC.md)の部品表・アニメ表・数値(三角形・大きさ・目印の位置)を直した。
+- **Blenderの動かし方(次回用)**: MCPがなくても、`blender.exe -b --factory-startup --python <ランナー>`で、ランナーが`build_boss2.py`→`bake_boss2.py`(`TEX_DIR`を渡す)→`export_boss2.py`(`OUT_PATH`を渡す)を`exec`すれば作り直せる。約2.5分(bakeがほぼ全部)。

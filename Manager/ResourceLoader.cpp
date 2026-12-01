@@ -93,8 +93,6 @@ namespace
 		//2面のボス
 		{ ResourceLoader::GraphicID::Boss2Emission, boss2_emission_path },//エミッションマップ
 		{ ResourceLoader::GraphicID::Boss2EmissionVent, boss2_emission_vent_path },//エミッションマップ(放熱中の赤い版)
-		{ ResourceLoader::GraphicID::Boss2EmissionSecondForm, boss2_emission_second_form_path },//第二形態のエミッションマップ
-		{ ResourceLoader::GraphicID::Boss2EmissionSecondFormVent, boss2_emission_second_form_vent_path },//第二形態のエミッションマップ(放熱中)
 		{ ResourceLoader::GraphicID::Boss2Normal, boss2_normal_path },//法線マップ
 		{ ResourceLoader::GraphicID::Boss2Metallic, boss2_metallic_path },//メタリックマップ
 		{ ResourceLoader::GraphicID::BossHPFrame, boss_hp_frame_path },//HPの枠
@@ -558,7 +556,6 @@ void ResourceLoader::InitSceneResources()
 		GraphicID::WormHeadNormalMap, GraphicID::WormHeadMetalicMap, GraphicID::WormHeadEmissionMap,
 		GraphicID::WormBodyDiffuseMap, GraphicID::BossNormal, GraphicID::BossEmission, GraphicID::BossEmissionDamage,
 		GraphicID::Boss2Normal, GraphicID::Boss2Metallic, GraphicID::Boss2Emission, GraphicID::Boss2EmissionVent,
-		GraphicID::Boss2EmissionSecondForm, GraphicID::Boss2EmissionSecondFormVent,
 		GraphicID::RushEnemyNormalMap, GraphicID::RushEnemyMetalicMap, GraphicID::RushEnemyEmissionMap,
 		GraphicID::TurretEnemyNormalMap, GraphicID::TurretEnemyMetalicMap, GraphicID::TurretEnemyEmissionMap,
 		GraphicID::ButterflyEnemyNormalMap, GraphicID::ButterflyEnemyMetalicMap, GraphicID::ButterflyEnemyEmissionMap,

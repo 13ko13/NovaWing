@@ -324,7 +324,6 @@
     <ClCompile Include="Game\Collision\BoxShape.cpp" />
     <ClCompile Include="Game\Collision\GunshipBossShutterCollider.cpp" />
     <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossShutterState.cpp" />
-    <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossFormChangeState.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Game\Collision\ColliderShape.h" />
@@ -483,7 +482,6 @@
     <ClInclude Include="Game\Collision\BoxShape.h" />
     <ClInclude Include="Game\Collision\GunshipBossShutterCollider.h" />
     <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossShutterState.h" />
-    <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossFormChangeState.h" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="BoostingEffectPS.hlsl">

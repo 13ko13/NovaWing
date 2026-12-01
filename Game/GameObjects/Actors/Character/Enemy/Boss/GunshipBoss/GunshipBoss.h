@@ -79,12 +79,6 @@ public:
 	//カメラを返す
 	std::weak_ptr<CameraBase> GetCamera() const { return m_pCamera; }
 
-	//現在第二形態かを返す
-	bool IsSecondForm() const { return m_isSecondForm; }
-
-	//第二形態になる関数
-	void ChangeToSecondForm();
-
 private:
 	//ステートの更新
 	void UpdateState();
@@ -96,8 +90,6 @@ private:
 	void UpdateBodyCapsule();
 
 private:
-	//第二形態だけの部品のボーン番号
-	int m_secondFormBoneIdx = -1;
 	//アニメーター
 	std::unique_ptr<ModelAnimator> m_pAnimator;
 	//現在のステート
@@ -135,10 +127,4 @@ private:
 	AttackType m_prevAttackType = AttackType::Max;
 	//同じ攻撃が続いた回数
 	int m_sameAttackCount = 0;
-
-	//第二形態か
-	bool m_isSecondForm = false;
-
-	//第一形態だけの部品のボーン番号
-	int m_firstFormBoneIdx = -1;
 };

@@ -5,7 +5,7 @@ import bpy
 
 OUT_PATH = globals().get("OUT_PATH", r"C:\temp\Boss2.fbx")
 
-objs = [bpy.data.objects[n] for n in ("Boss2_Armature", "Boss2_Main", "Boss2_FirstForm", "Boss2_SecondForm")]
+objs = [bpy.data.objects[n] for n in ("Boss2_Armature", "Boss2_Main", "Boss2_PodR")]
 for ob in bpy.context.view_layer.objects:
     ob.select_set(False)
 hidden = []

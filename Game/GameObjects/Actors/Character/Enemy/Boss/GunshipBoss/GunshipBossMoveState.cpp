@@ -34,6 +34,9 @@ namespace
 
 	//同じ攻撃を最大何回できるか
 	constexpr int max_same_attack_count = 2;
+
+	//扉の攻撃を使い始めるHPの割合(最大HPに対して、この割合以下になったら使う)
+	constexpr float shutter_start_health_rate = 0.5f;
 }
 
 GunshipBossMoveState::GunshipBossMoveState(std::weak_ptr<GunshipBoss> pBoss) :
@@ -101,6 +104,14 @@ void GunshipBossMoveState::DecideRandomAttack()
 	std::shared_ptr<GunshipBoss> pBoss = m_pBoss.lock();
 	int randNum = 0;//ランダムな数字
 
+	//選べる攻撃の数
+	//扉はAttackTypeの最後なので、HPが減るまでは扉の手前までの数にする
+	int selectableAttackNum = static_cast<int>(GunshipBoss::AttackType::Shutter);
+	if (pBoss->GetHealth() <= pBoss->GetMaxHealth() * shutter_start_health_rate)
+	{
+		selectableAttackNum = static_cast<int>(GunshipBoss::AttackType::Max);
+	}
+
 	//ボスの同じ攻撃をした回数が定数以上であれば
 	//その攻撃を外したランダムな攻撃を行う
 	//同じ攻撃をした回数を取得
@@ -108,8 +119,8 @@ void GunshipBossMoveState::DecideRandomAttack()
 	if (sameAttackCount >= max_same_attack_count)
 	{
 		//定数以上だったらその攻撃は行わなくなるので種類が一つ減る
-		//GetRandは0~nの値を返す。Maxは攻撃の種類数なので合計で-2する
-		randNum = GetRand(static_cast<int>(GunshipBoss::AttackType::Max) - 2);
+		//GetRandは0~nの値を返す。選べる攻撃の数なので合計で-2する
+		randNum = GetRand(selectableAttackNum - 2);
 
 		//出た攻撃が外した番号以上なら出た数字に1を足す
 		if (randNum >= static_cast<int>(pBoss->GetPrevAttackType()))
@@ -120,7 +131,7 @@ void GunshipBossMoveState::DecideRandomAttack()
 	else
 	{
 		//GetRandでランダムな攻撃番号を受け取る
-		randNum = GetRand(static_cast<int>(GunshipBoss::AttackType::Max) - 1);
+		randNum = GetRand(selectableAttackNum - 1);
 	}
 	//種類に変換
 	GunshipBoss::AttackType randAttackType = static_cast<GunshipBoss::AttackType>(randNum);
