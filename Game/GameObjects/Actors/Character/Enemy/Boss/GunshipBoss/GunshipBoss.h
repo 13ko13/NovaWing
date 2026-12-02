@@ -79,6 +79,9 @@ public:
 	//カメラを返す
 	std::weak_ptr<CameraBase> GetCamera() const { return m_pCamera; }
 
+	//ダメージ処理
+	void TakeDamage(int damage) override;
+
 private:
 	//ステートの更新
 	void UpdateState();
@@ -127,4 +130,7 @@ private:
 	AttackType m_prevAttackType = AttackType::Max;
 	//同じ攻撃が続いた回数
 	int m_sameAttackCount = 0;
+
+	//弱点を当てられたときに弱点点滅させるためのフレーム数
+	int m_damageBlinkingFrame = 0;
 };

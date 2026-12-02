@@ -90,9 +90,10 @@ namespace
 		{ ResourceLoader::GraphicID::BossEmission, boss_emission_path },//エミッションマップ
 		{ ResourceLoader::GraphicID::BossEmissionDamage, boss_emission_damage_path },//エミッションマップ(顔が赤い版)
 		{ ResourceLoader::GraphicID::BossNormal, boss_normal_path },//法線マップ
-		//2面のボス
+		//2ステージ目のボス
 		{ ResourceLoader::GraphicID::Boss2Emission, boss2_emission_path },//エミッションマップ
-		{ ResourceLoader::GraphicID::Boss2EmissionVent, boss2_emission_vent_path },//エミッションマップ(放熱中の赤い版)
+		{ ResourceLoader::GraphicID::Boss2EmissionVent, boss2_emission_vent_path },//エミッションマップ(放熱中の版)
+		{ ResourceLoader::GraphicID::Boss2EmissionDamage, boss2_emission_damage_path },//エミッションマップ(ポッドが赤い版)
 		{ ResourceLoader::GraphicID::Boss2Normal, boss2_normal_path },//法線マップ
 		{ ResourceLoader::GraphicID::Boss2Metallic, boss2_metallic_path },//メタリックマップ
 		{ ResourceLoader::GraphicID::BossHPFrame, boss_hp_frame_path },//HPの枠
@@ -140,11 +141,11 @@ namespace
 		{ ResourceLoader::ModelID::Rock3, rock3_model_path },//岩3
 		{ ResourceLoader::ModelID::Stage, stage_model_path },//ステージ
 		{ ResourceLoader::ModelID::Boss, boss_model_path },//ボス
-		{ ResourceLoader::ModelID::Boss2, boss2_model_path },//2面のボス
+		{ ResourceLoader::ModelID::Boss2, boss2_model_path },//2ステージ目のボス
 		{ ResourceLoader::ModelID::RushEnemy, rush_enemy_model_path },//突進する敵
 		{ ResourceLoader::ModelID::TurretEnemy, turret_enemy_model_path },//固定砲台の敵
 		{ ResourceLoader::ModelID::ButterflyEnemy, butterfly_enemy_model_path },//蝶型の敵
-		{ ResourceLoader::ModelID::Rocket, rocket_model_path },//2面のボスのロケット
+		{ ResourceLoader::ModelID::Rocket, rocket_model_path },//2ステージ目のボスのロケット
 		{ ResourceLoader::ModelID::SceneryIslandA, scenery_islanda_model_path },//景色用の島(IslandA)
 		{ ResourceLoader::ModelID::SceneryIslandB, scenery_islandb_model_path },//景色用の島(IslandB)
 		{ ResourceLoader::ModelID::SceneryIslandC, scenery_islandc_model_path },//景色用の島(IslandC)
@@ -271,6 +272,7 @@ namespace
 		{ ResourceLoader::EffectID::BossNetLaser,{ boss_net_laser_eff_path, boss_net_laser_eff_scale } },//網の本番の線
 		{ ResourceLoader::EffectID::BossNetStreak,{ boss_net_streak_eff_path, boss_net_streak_eff_scale } },//網の発射口から線の先端への光の筋
 		{ ResourceLoader::EffectID::BossShutter,{ boss_shutter_eff_path, boss_shutter_eff_scale } },//扉
+		{ ResourceLoader::EffectID::BossShutterSlam,{ boss_shutter_slam_eff_path, boss_shutter_slam_eff_scale } },//扉が閉まりきった瞬間の叩きつけ
 		{ ResourceLoader::EffectID::BossShield,{ boss_shield_effect_path, boss_shield_eff_scale } },//無敵シールド
 		{ ResourceLoader::EffectID::BossDeath,{ boss_death_eff_path, boss_death_eff_scale } },//死亡
 
@@ -555,7 +557,7 @@ void ResourceLoader::InitSceneResources()
 		GraphicID::FloatingNormalMap, GraphicID::FloatingEmissionMap,
 		GraphicID::WormHeadNormalMap, GraphicID::WormHeadMetalicMap, GraphicID::WormHeadEmissionMap,
 		GraphicID::WormBodyDiffuseMap, GraphicID::BossNormal, GraphicID::BossEmission, GraphicID::BossEmissionDamage,
-		GraphicID::Boss2Normal, GraphicID::Boss2Metallic, GraphicID::Boss2Emission, GraphicID::Boss2EmissionVent,
+		GraphicID::Boss2Normal, GraphicID::Boss2Metallic, GraphicID::Boss2Emission, GraphicID::Boss2EmissionVent, GraphicID::Boss2EmissionDamage,
 		GraphicID::RushEnemyNormalMap, GraphicID::RushEnemyMetalicMap, GraphicID::RushEnemyEmissionMap,
 		GraphicID::TurretEnemyNormalMap, GraphicID::TurretEnemyMetalicMap, GraphicID::TurretEnemyEmissionMap,
 		GraphicID::ButterflyEnemyNormalMap, GraphicID::ButterflyEnemyMetalicMap, GraphicID::ButterflyEnemyEmissionMap,
@@ -579,7 +581,7 @@ void ResourceLoader::InitSceneResources()
 		EffectID::SummonFloating, EffectID::SummonWorm,
 		EffectID::BossBeam, EffectID::BossShield, EffectID::BossDeath, EffectID::Splash,
 		EffectID::BossNetWarning, EffectID::BossNetLaser, EffectID::BossNetStreak,
-		EffectID::BossShutter,
+		EffectID::BossShutter, EffectID::BossShutterSlam,
 		EffectID::Rain
 	};
 	game.sounds = {

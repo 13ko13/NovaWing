@@ -40,6 +40,11 @@ public:
 	//そのダメージ源から受けなくなったことを記録する
 	void OnLeaveDamaging(const DamageSource& source);
 
+	//赤くし始める関数
+	void StartDamageEffect();
+	//ダメージの色を更新する
+	void UpdateDamageEffColor();
+
 protected:
 	//機体情報
 	int m_health = 100;//体力
@@ -49,6 +54,9 @@ protected:
 
 	//ダメージの発生源のセット
 	std::set<DamageSource> m_damageSources;
+
+	//赤くなってからのフレーム
+	int m_redFrame = 0;
 
 protected:
 	

@@ -58,6 +58,15 @@ protected:
 	int m_cbufferCamera = -1;
 	CameraBuffer* m_pCbufferCameraData = nullptr;
 
+	//ダメージシェーダ用の定数バッファ
+	struct DamageBuffer
+	{
+		float redAmount;
+		float padding[3];//16バイトアライメント
+	};
+	int m_cbufferDamage = -1;
+	DamageBuffer* m_pCBufferDamageData = nullptr;
+
 	//カメラの弱参照
 	std::weak_ptr<CameraBase> m_pCamera;
 

@@ -34,15 +34,15 @@ namespace
 		StageConfig::BossType bossType;
 	};
 
-	//ステージごとの設定(添字=ステージ番号(1面=0))
+	//ステージごとの設定(添字=ステージ番号(1ステージ目=0))
 	constexpr StageData stage_datas[] =
 	{
-		//1面
+		//1ステージ目
 		{ L"Stage1",true,58700.0f ,true,0.0f,0.0f,false,
 			ResourceLoader::GraphicID::BossAppearMovie,
 			0.0f,2700.0f,1020.0f,StageConfig::BossType::Spider
 		},
-		//2面
+		//2ステージ目
 		{ L"Stage2",false,56300.0f,false, 34000.0f,16000.0f,true,
 			ResourceLoader::GraphicID::BossAppearMovie,
 			1000.0f,2700.0f,1020.0f,StageConfig::BossType::GunShip

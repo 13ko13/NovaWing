@@ -23,7 +23,7 @@ namespace
 #ifdef _DEBUG
 	//デバッグのシーン移動でのフェードの長さ
 	constexpr float debug_scene_change_fade_frame = 30.0f;
-	//ステージ番号(1面=0)
+	//ステージ番号(1ステージ目=0)
 	constexpr int stage1_no = 0;
 	constexpr int stage2_no = 1;
 
@@ -42,22 +42,22 @@ namespace
 				controller.ChangeScene(
 					std::make_shared<TitleScene>(controller), debug_scene_change_fade_frame);
 			});
-		debugUI.AddButton(owner, L"Scene", L"1面", [&controller]()
+		debugUI.AddButton(owner, L"Scene", L"1ステージ目", [&controller]()
 			{
 				controller.ChangeScene(
 					std::make_shared<GameScene>(controller, stage1_no), debug_scene_change_fade_frame);
 			});
-		debugUI.AddButton(owner, L"Scene", L"2面", [&controller]()
+		debugUI.AddButton(owner, L"Scene", L"2ステージ目", [&controller]()
 			{
 				controller.ChangeScene(
 					std::make_shared<GameScene>(controller, stage2_no), debug_scene_change_fade_frame);
 			});
-		debugUI.AddButton(owner, L"Scene", L"ゲームオーバー(1面)", [&controller]()
+		debugUI.AddButton(owner, L"Scene", L"ゲームオーバー(1ステージ目)", [&controller]()
 			{
 				controller.ChangeScene(
 					std::make_shared<GameoverScene>(controller, stage1_no), debug_scene_change_fade_frame);
 			});
-		debugUI.AddButton(owner, L"Scene", L"クリア(1面・仮の結果)", [&controller]()
+		debugUI.AddButton(owner, L"Scene", L"クリア(1ステージ目・仮の結果)", [&controller]()
 			{
 				//リザルトの数字は見た目の確認用の仮の値
 				ClearScene::ClearResultData data;

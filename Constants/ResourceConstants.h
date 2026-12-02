@@ -12,7 +12,7 @@ namespace
 	constexpr const wchar_t* rock3_model_path = L"Data/Model/Rock3.mv1";
 	constexpr const wchar_t* stage_model_path = L"Data/Model/Stage.mv1";
 	constexpr const wchar_t* boss_model_path = L"Data/Model/Boss.mv1";
-	//2面のボス(ベース色はモデルのマテリアルに入っている)
+	//2ステージ目のボス(ベース色はモデルのマテリアルに入っている)
 	constexpr const wchar_t* boss2_model_path = L"Data/Model/Boss2.mv1";
 	//景色用の島(地形は生成、テクスチャはPoly Haven・CC0)
 	constexpr const wchar_t* scenery_islanda_model_path = L"Data/Model/Scenery/SceneryIslandA.x";
@@ -128,12 +128,14 @@ namespace
 	constexpr const wchar_t* boss_emission_path = L"Data/Model/Boss.fbm/T_Mech_LOD2_E.png";
 	//頭(顔)を攻撃されたときの、顔だけ赤いエミッションマップ
 	constexpr const wchar_t* boss_emission_damage_path = L"Data/Model/Boss.fbm/T_Mech_LOD2_E_Damage.png";
-	//2面のボス
+	//2ステージ目のボス
 	constexpr const wchar_t* boss2_normal_path = L"Data/Model/Boss2.fbm/Boss2_Normal.png";
 	constexpr const wchar_t* boss2_metallic_path = L"Data/Model/Boss2.fbm/Boss2_Metallic.png";
 	constexpr const wchar_t* boss2_emission_path = L"Data/Model/Boss2.fbm/Boss2_Emission.png";
-	//放熱中(放熱口が赤く光る)のエミッションマップ
+	//放熱中(放熱口が黄色く光る)のエミッションマップ
 	constexpr const wchar_t* boss2_emission_vent_path = L"Data/Model/Boss2.fbm/Boss2_Emission_Vent.png";
+	//弾を受けたとき(ポッドの光る所が全部赤い)のエミッションマップ
+	constexpr const wchar_t* boss2_emission_damage_path = L"Data/Model/Boss2.fbm/Boss2_Emission_Damage.png";
 	//ボスHPゲージ
 	constexpr const wchar_t* boss_hp_frame_path = L"Data/Image/HPGauge/BossHPGauge/Boss_HP_Frame.png";
 	constexpr const wchar_t* boss_hp_gauge_path = L"Data/Image/HPGauge/BossHPGauge/Boss_HP_Ber.png";
@@ -197,14 +199,16 @@ namespace
 	constexpr const wchar_t* summon_worm_eff_path = L"Data/Effect/SummonWormEnemy/SummonWorm.efk";
 	//ボスのビーム
 	constexpr const wchar_t* boss_beam_eff_patgh = L"Data/Effect/BossBeam/BossBeam_2.efk";
-	//2面ボスの網の予告の線
+	//2ステージ目のボスの網の予告の線
 	constexpr const wchar_t* boss_net_warning_eff_path = L"Data/Effect/BossNet/NetWarning.efk";
-	//2面ボスの網の本番の線
+	//2ステージ目のボスの網の本番の線
 	constexpr const wchar_t* boss_net_laser_eff_path = L"Data/Effect/BossNet/NetLaser.efk";
-	//2面ボスの網の発射口から線の先端へ伸びる光の筋
+	//2ステージ目のボスの網の発射口から線の先端へ伸びる光の筋
 	constexpr const wchar_t* boss_net_streak_eff_path = L"Data/Effect/BossNet/NetStreak.efk";
-	//2面ボスの扉
+	//2ステージ目のボスの扉
 	constexpr const wchar_t* boss_shutter_eff_path = L"Data/Effect/BossShutter/Shutter.efk";
+	//2ステージ目のボスの扉が閉まりきった瞬間の叩きつけ
+	constexpr const wchar_t* boss_shutter_slam_eff_path = L"Data/Effect/BossShutter/ShutterSlam.efk";
 	//ボスの無敵エフェクト
 	constexpr const wchar_t* boss_shield_effect_path = L"Data/Effect/BossShield/BossShield.efk";
 	//ヒットエフェクト(敵味方共通)
@@ -287,6 +291,8 @@ namespace
 	constexpr float boss_net_streak_eff_scale = 1.0f;
 	//扉のエフェクトも拡大率50で書き出し済みなので読み込み倍率は1.0(幅・高さはゲームの単位のまま渡す)
 	constexpr float boss_shutter_eff_scale = 1.0f;
+	//叩きつけも扉と同じく拡大率50で書き出し済み
+	constexpr float boss_shutter_slam_eff_scale = 1.0f;
 	constexpr float boss_shield_eff_scale = 4.0f;
 	constexpr float hit_effect_scale = 4.0f;
 	constexpr float boss_death_eff_scale = 1.0f;

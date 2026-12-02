@@ -26,7 +26,7 @@ namespace
 	constexpr int sample_interval = 30;
 	//ボス登場とみなすZ座標の手前の余裕
 	constexpr float boss_appear_margin = 100.0f;
-	//AIテストプレイで遊ぶステージ(1面)
+	//AIテストプレイで遊ぶステージ(1ステージ目)
 	constexpr int autoplay_stage_no = 0;
 
 	//ボスが登場するZ座標(ステージ開始位置からの距離)

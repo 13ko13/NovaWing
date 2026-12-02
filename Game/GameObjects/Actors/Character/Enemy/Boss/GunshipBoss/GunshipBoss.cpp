@@ -14,11 +14,14 @@
 #include "Game/Collision/CapsuleShape.h"
 #include "Game/Collision/GunshipBossBodyCollider.h"
 #include "Game/GameObjects/Bullet/BulletBase.h"
+#include "Manager/EffectManager.h"
 
 namespace
 {
 	//待機アニメーション名
 	constexpr const wchar_t* idle_anim_name = L"Boss2_Armature|Idle";
+	//死亡アニメーション名
+	constexpr const wchar_t* death_anim_name = L"Boss2_Armature|Death";
 
 	//左右の弱点のボーン名
 	//左の弱点
@@ -49,6 +52,12 @@ namespace
 	constexpr float weak_open_damage_rate = 2.0f;
 	//ダメージが減らされる弾のダメージ倍率
 	constexpr float reduced_damage_rate = 1.0f / 10.0f;
+
+	//点滅が持続する時間
+	constexpr int blinking_frame = 30;
+
+	//点滅させる間隔
+	constexpr int blinking_interval = 5;
 }
 
 GunshipBoss::GunshipBoss(GunshipBossData& data) :
@@ -140,20 +149,48 @@ void GunshipBoss::UpdateBodyCapsule()
 
 void GunshipBoss::Update()
 {
-	if (m_isAppear)
+	//ボスが生きている間は普通の動きを行う
+	if (!m_isDying)
 	{
-		//プレイヤーと同じ速度で移動する
-		Vector3 myVel = m_pPlayer.lock()->GetVel();
-		//zのみコピー
-		myVel.y = 0.0f;
-		myVel.x = 0.0f;
-		SetVel(myVel);
+		if (m_isAppear)
+		{
+			//プレイヤーと同じ速度で移動する
+			Vector3 myVel = m_pPlayer.lock()->GetVel();
+			//zのみコピー
+			myVel.y = 0.0f;
+			myVel.x = 0.0f;
+			SetVel(myVel);
 
-		//ステートの更新
-		UpdateState();
+			//ステートの更新
+			UpdateState();
+
+			//ダメージを食らっていたら顔面を点滅させる
+			if (m_damageBlinkingFrame > 0)
+			{
+				m_damageBlinkingFrame++;
+				if (m_damageBlinkingFrame > blinking_frame)
+				{
+					m_damageBlinkingFrame = 0;
+				}
+			}
+		}
+		//BossBase(Character)の更新処理を呼ぶ
+		BossBase::Update();
 	}
-	//BossBase(Character)の更新処理を呼ぶ
-	BossBase::Update();
+	else
+	{
+		m_dyingFrame++;
+		//死亡待機の時間が経ったら本当に死ぬ
+		if (m_dyingFrame >= m_trueDeadFrame)
+		{
+			//死亡処理呼ぶ
+			OnEnemyDead();
+		}
+	}
+
+	//ダメージを受けたら赤くするエフェクトを更新
+	UpdateDamageEffColor();
+
 	//アニメーターを更新させる
 	m_pAnimator->Update(anim_blend_frame);
 
@@ -170,6 +207,9 @@ void GunshipBoss::Update()
 
 std::vector<ICollider*> GunshipBoss::GetColliders()
 {
+	//死亡待機中ならコライダーを返さない
+	if (m_isDying) return {};
+
 	//ICollider*に変換して返す
 	//弱点は胴体より先に並べる(胴体と弱点は離れているが、念のため弱点を優先して判定する)
 	return { &m_netCol,&m_shutterCol, m_pWeakCol.get(), m_pBodyCol.get() };
@@ -258,6 +298,36 @@ void GunshipBoss::RecordAttack(AttackType currentAttackType)
 	}
 }
 
+void GunshipBoss::TakeDamage(int damage)
+{
+	// HPを減らす
+	m_health -= damage;
+
+	//被弾音を鳴らす
+	m_pSoundManager.lock()->Play(SoundManager::SoundType::BossDamage);
+
+	//点滅開始
+	m_damageBlinkingFrame = 1;
+
+	//ダメージを受けたので赤くするエフェクトを出し始める
+	StartDamageEffect();
+
+	// HP0以下になったら死亡処理を行う
+	if (m_health <= 0 &&
+		!m_isDying)
+	{
+		//死亡待機状態をtrueにする
+		m_isDying = true;
+
+		//死亡アニメーションを1回だけ再生する
+		m_pAnimator->Play(death_anim_name, false);
+
+		//死亡エフェクトを出現させる
+		m_pEffectManager.lock()->PlayOneShot(
+			ResourceLoader::EffectID::BossDeath, m_pos);
+	}
+}
+
 void GunshipBoss::UpdateState()
 {
 	//ステートの更新を呼ぶ
@@ -292,12 +362,13 @@ void GunshipBoss::Draw()
 	const int metalicGraphH = resourceLoader.GetGraphic(
 		ResourceLoader::GraphicID::Boss2Metallic);
 	//エミッションマップ
-	int emissionGraphH = resourceLoader.GetGraphic(
+	int normalEmissionGraphH = resourceLoader.GetGraphic(
 		ResourceLoader::GraphicID::Boss2Emission);
+
 	//現在弱点が開いているなら通常とは違うエミッション画像を渡す
 	if (IsWeakOpen())
 	{
-		emissionGraphH = resourceLoader.GetGraphic(
+		normalEmissionGraphH = resourceLoader.GetGraphic(
 			ResourceLoader::GraphicID::Boss2EmissionVent
 		);
 	}
@@ -306,7 +377,7 @@ void GunshipBoss::Draw()
 	std::vector<std::pair<int, int>> textures;
 	textures.push_back({ ShaderRegister::tex_normal,normGraphH });//法線マップ
 	textures.push_back({ ShaderRegister::tex_metalic,metalicGraphH });//メタリックマップ
-	textures.push_back({ ShaderRegister::tex_emission,emissionGraphH });//エミッションマップ
+	textures.push_back({ ShaderRegister::tex_emission,normalEmissionGraphH });//エミッションマップ
 	textures.push_back({ ShaderRegister::tex_noise,-1 });//ノイズテクスチャもなし
 
 	//スキンメッシュ(ボーンで部品を動かす)なのでtrueで描画

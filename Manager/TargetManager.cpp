@@ -104,7 +104,7 @@ void TargetManager::Update()
 		//ロックオンできない敵もcontinue
 		if(!pSharedEnemy->CanLockOn()) continue;
 
-		//ロックオンで狙う位置(普通の敵は中心、2面のボスは弱点)
+		//ロックオンで狙う位置(普通の敵は中心、2ステージ目のボスは弱点)
 		Vector3 lockablePos = pSharedEnemy->GetLockablePos();
 
 		//プレイヤーの前方にいない場合もcontinue
@@ -152,7 +152,7 @@ void TargetManager::DebugDefeatAllEnemies()
 		std::shared_ptr<EnemyBase> pSharedEnemy = weakEnemy.lock();
 		if (pSharedEnemy == nullptr) continue;
 		if (pSharedEnemy->IsDead() || pSharedEnemy->IsDying()) continue;
-		//ボス(2面はロックオンのために登録している)は倒さない
+		//ボス(2ステージ目のボスはロックオンのために登録している)は倒さない
 		if (std::dynamic_pointer_cast<BossBase>(pSharedEnemy) != nullptr) continue;
 
 		//通常のダメージ処理を通すので、死亡演出や撃破数も本番と同じ流れになる

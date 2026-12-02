@@ -3,7 +3,7 @@
 
 class GunshipBoss;
 /// <summary>
-/// 2面のボスの弱点(放熱中に開くポッドの中)の判定。弾が当たるとダメージを受ける
+/// 2ステージ目のボスの弱点(放熱中に開くポッドの中)の判定。弾が当たるとダメージを受ける
 /// </summary>
 class GunshipBossWeakCollider : public ICollider
 {

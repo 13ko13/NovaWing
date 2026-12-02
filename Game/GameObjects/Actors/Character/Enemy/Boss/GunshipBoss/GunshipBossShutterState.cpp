@@ -190,6 +190,8 @@ void GunshipBossShutterState::UpdateClose()
 	if (m_frame >= close_frame)
 	{
 		ChangePhase(ShutterPhase::Closed);
+		//扉の位置に勢いを感じるための叩きつけのエフェクトを出す
+		pEffectManager->PlayOneShot(ResourceLoader::EffectID::BossShutterSlam, m_shutterPos);
 	}
 }
 

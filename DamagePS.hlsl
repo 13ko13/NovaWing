@@ -34,7 +34,7 @@ cbuffer DamageBuffer : register(b7)
 }
 
 //赤くなる時の上限値
-static const float red_limit = 0.5f;
+static const float red_limit = 0.7f;
 
 float4 main(PS_INPUT input) : SV_TARGET
 {
@@ -60,8 +60,8 @@ float4 main(PS_INPUT input) : SV_TARGET
     
     //ライトを適用した色と、真赤に向かってredAmountの割合だけ混ぜる
     float4 finalCol = float4(lerp(
-                        float3(baseCol.rgb * result.light + result.specular + emmisionCol.rgb),
-                            float3(1.0f, 0.0f, 0.0f), redAmount * red_limit), 1.0f);
+        float3(baseCol.rgb * result.light + result.specular + emmisionCol.rgb),
+        float3(1.0f, 0.0f, 0.0f), redAmount * red_limit), 1.0f);
     
 	return finalCol;
 }

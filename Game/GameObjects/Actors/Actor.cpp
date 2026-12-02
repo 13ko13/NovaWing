@@ -28,6 +28,11 @@ Actor::~Actor()
 {
 	//コンストラクタでMV1DuplicateModelした複製モデルを解放する
 	MV1DeleteModel(m_modelHandle);
+
+	//作った定数バッファを消す
+	DeleteShaderConstantBuffer(m_cbufferMatrix);
+	DeleteShaderConstantBuffer(m_cbufferCamera);
+	DeleteShaderConstantBuffer(m_cbufferDamage);
 }
 
 void Actor::ApplyMatrix(const Vector3& scale, const Vector3& pos,
@@ -51,10 +56,18 @@ void Actor::ApplyMatrix(const Vector3& scale, const Vector3& pos,
 void Actor::CreateShaderBuffers()
 {
 	//定数バッファを作成
+	//行列用バッファ
 	m_cbufferMatrix = CreateShaderConstantBuffer(sizeof(MatrixBuffer));
 	m_pCbufferMatrixData = static_cast<MatrixBuffer*>(GetBufferShaderConstantBuffer(m_cbufferMatrix));
+	//カメラ用バッファ
 	m_cbufferCamera = CreateShaderConstantBuffer(sizeof(CameraBuffer));
 	m_pCbufferCameraData = static_cast<CameraBuffer*>(GetBufferShaderConstantBuffer(m_cbufferCamera));
+	//ダメージ用バッファ
+	m_cbufferDamage = CreateShaderConstantBuffer(sizeof(DamageBuffer));
+	m_pCBufferDamageData = static_cast<DamageBuffer*>(GetBufferShaderConstantBuffer(m_cbufferDamage));
+	//ダメージバッファのredAmountを0に初期化
+	m_pCBufferDamageData->redAmount = 0.0f;
+	UpdateShaderConstantBuffer(m_cbufferDamage);
 }
 
 void Actor::UpdateShaderMatrixData()
@@ -77,6 +90,7 @@ void Actor::BindShaderBuffers()
 	SetShaderConstantBuffer(m_cbufferMatrix, DX_SHADERTYPE_VERTEX, ShaderRegister::cbuffer_matrix);
 	SetShaderConstantBuffer(m_cbufferCamera, DX_SHADERTYPE_VERTEX, ShaderRegister::cbuffer_camera);
 	SetShaderConstantBuffer(m_cbufferCamera, DX_SHADERTYPE_PIXEL, ShaderRegister::cbuffer_camera);
+	SetShaderConstantBuffer(m_cbufferDamage, DX_SHADERTYPE_PIXEL, ShaderRegister::cbuffer_damage);
 }
 
 void Actor::ReleaseShaderBuffers()
@@ -84,6 +98,7 @@ void Actor::ReleaseShaderBuffers()
 	SetShaderConstantBuffer(-1, DX_SHADERTYPE_VERTEX, ShaderRegister::cbuffer_matrix);
 	SetShaderConstantBuffer(-1, DX_SHADERTYPE_VERTEX, ShaderRegister::cbuffer_camera);
 	SetShaderConstantBuffer(-1, DX_SHADERTYPE_PIXEL, ShaderRegister::cbuffer_camera);
+	SetShaderConstantBuffer(-1, DX_SHADERTYPE_PIXEL, ShaderRegister::cbuffer_damage);
 }
 
 Vector3 Actor::GetCameraPos() const

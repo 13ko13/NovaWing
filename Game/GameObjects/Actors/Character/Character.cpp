@@ -4,7 +4,8 @@
 
 namespace
 {
-
+	//何フレームかけて赤くするか
+	constexpr int red_frame_max = 30;
 }
 
 Character::Character(ResourceLoader::ModelID modelID,
@@ -62,6 +63,23 @@ void Character::OnLeaveDamaging(const DamageSource& source)
 {
 	//setから削除する
 	m_damageSources.erase(source);
+}
+
+void Character::StartDamageEffect()
+{
+	//赤くし始めるので、赤くなってからのフレームを1にする
+	m_redFrame = 1;
+}
+
+void Character::UpdateDamageEffColor()
+{
+	//フレームを更新して滑らかに赤くなるようにする
+	m_redFrame++;
+	//赤くなってる割合を計算
+	float redAmountRate = static_cast<float>(m_redFrame) / red_frame_max;
+	//0~1の範囲に収める
+	m_pCBufferDamageData->redAmount = std::clamp(
+		1.0f - redAmountRate, 0.0f, 1.0f);
 }
 
 

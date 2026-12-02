@@ -89,6 +89,16 @@ public static class ShutterTex {
     }
     // 一様な面(板の暗い層)
     public static void Flat(string path) { Save(path, 8, 8, (u, v) => 1.0); }
+    // 叩きつけの衝撃の輪: 半径0.42の細い輪 + 内側へのにじみ。端で 0
+    public static void Ring(string path) {
+        Save(path, 256, 256, (u, v) => {
+            double x = (u - 0.5) * 2, y = (v - 0.5) * 2;
+            double r = Math.Sqrt(x * x + y * y);
+            double ring = Math.Exp(-Math.Pow((r - 0.84) / 0.045, 2));
+            double inner = 0.35 * Math.Exp(-Math.Pow((r - 0.84) / 0.18, 2)) * (r < 0.84 ? 1 : 0);
+            return (ring + inner) * (1 - Smooth(0.94, 1.0, r));
+        });
+    }
 }
 '@
 
@@ -98,4 +108,5 @@ public static class ShutterTex {
 [ShutterTex]::Edge((Join-Path $outDir 'SH_Edge.png'))
 [ShutterTex]::Spark((Join-Path $outDir 'SH_Spark.png'))
 [ShutterTex]::Flat((Join-Path $outDir 'SH_Flat.png'))
+[ShutterTex]::Ring((Join-Path $outDir 'SH_Ring.png'))
 Write-Host "textures -> $outDir"

@@ -25,9 +25,7 @@ RocketModel::RocketModel(std::weak_ptr<CameraBase> pCamera) :
 
 RocketModel::~RocketModel()
 {
-	//作った定数バッファを消す
-	DeleteShaderConstantBuffer(m_cbufferMatrix);
-	DeleteShaderConstantBuffer(m_cbufferCamera);
+	
 }
 
 void RocketModel::Update()

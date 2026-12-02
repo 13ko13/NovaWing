@@ -22,7 +22,7 @@ public:
 		Rock3,//岩3
 		Stage,//ステージ
 		Boss,//ボス
-		Boss2,//2面のボス
+		Boss2,//2ステージ目のボス
 		SceneryIslandA,//景色用の島(IslandA)
 		SceneryIslandB,//景色用の島(IslandB)
 		SceneryIslandC,//景色用の島(IslandC)
@@ -133,10 +133,11 @@ public:
 		BossEmission,//ボスのエミッション
 		BossEmissionDamage,//ボスのエミッション(顔を攻撃されたときの赤い版)
 		BossNormal,//ボスの法線マップ
-		Boss2Emission,//2面のボスのエミッション
-		Boss2EmissionVent,//2面のボスのエミッション(放熱中の赤い版)
-		Boss2Normal,//2面のボスの法線マップ
-		Boss2Metallic,//2面のボスのメタリックマップ(滑らかさ)
+		Boss2Emission,//2ステージ目のボスのエミッション
+		Boss2EmissionVent,//2ステージ目のボスのエミッション(放熱中の版)
+		Boss2EmissionDamage,//2ステージ目のボスのエミッション(弾を受けたときのポッドが赤い版)
+		Boss2Normal,//2ステージ目のボスの法線マップ
+		Boss2Metallic,//2ステージ目のボスのメタリックマップ(滑らかさ)
 
 		BossHPFrame,//ボスのHPの枠
 		BossHPGauge,//ボスのHPゲージ
@@ -181,10 +182,11 @@ public:
 		SummonFloating,//浮遊敵召喚時エフェクト
 		SummonWorm,//ワーム召喚時エフェクト
 		BossBeam,//ボスのビームエフェクト
-		BossNetWarning,//2面ボスの網の予告の線
-		BossNetLaser,//2面ボスの網の本番の線
-		BossNetStreak,//2面ボスの網の発射口から線の先端へ伸びる光の筋
-		BossShutter,//2面ボスの扉
+		BossNetWarning,//2ステージ目のボスの網の予告の線
+		BossNetLaser,//2ステージ目のボスの網の本番の線
+		BossNetStreak,//2ステージ目のボスの網の発射口から線の先端へ伸びる光の筋
+		BossShutter,//2ステージ目のボスの扉
+		BossShutterSlam,//2ステージ目のボスの扉が閉まりきった瞬間の叩きつけ
 		BossShield,//ボスのシールドエフェクト
 		HitEffect,//被弾時エフェクト(敵味方共通)
 		BossDeath,//ボスの死亡エフェクト

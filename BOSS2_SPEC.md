@@ -130,8 +130,10 @@
 | `VentClose` | しない | 15F | 開いたまま | 装甲が閉じてIdleに戻る | − |
 | `RocketOpen` | しない | 8F | Idle | ハッチが開く | − |
 | `RocketClose` | しない | 12F | 開いたまま | ハッチが閉じる | − |
+| `Death` | しない | 300F | どこからでも | 2Fで爆発の衝撃でのけぞる(腕・ポッドがはね上がり、装甲とハッチが開く)→60Fまでに腕・ポッド・装甲・ハッチがだらんと垂れる→ガタガタ震えながら前に傾き、右へ転がり、少し沈む。90F・165F・232Fにもう一度はねる(90Fは1ステージ目のボスの死亡音と同じ時間) | − |
 
 - ロケットの数はコードで決める(RocketOpenとRocketCloseの間に撃つ)。
+- `Death`は死亡待機(330F)に入った瞬間に1回再生する(12/2追加)。死亡時のカメラ([GameScene.cpp](Scene/GameScene.cpp)の`boss_target_offset_y`=1500)ではボスが画面の下のほうに映るので、沈む量は小さく(本体が約100下がるだけ)。
 - 放熱の長さはコードで決める(VentLoopをくり返す)。
 - 動きは大げさに。画面では遠くに小さく見えるため(『やり過ぎてちょうどよい』)。
 
@@ -183,6 +185,7 @@
 | `Boss2_Armature\|VentClose` | 15 | しない |
 | `Boss2_Armature\|RocketOpen` | 8 | しない |
 | `Boss2_Armature\|RocketClose` | 12 | しない |
+| `Boss2_Armature\|Death` | 300 | しない(12/2追加) |
 
 ### 作り直し方(Claude)
 `Tools/Boss2Model/` のスクリプトで、形から `.mv1` まで作り直せる。

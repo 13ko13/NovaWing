@@ -32,8 +32,16 @@ cbuffer CameraBuffer : register(b6)
     float padding;
 }
 
+cbuffer DamageBuffer : register(b7)
+{
+    float redAmount; //赤の強さ
+    float3 padding2; //16バイトアライメント
+}
+
 //ディゾルブ
 static const float noise_uv_scale = 100.0f;//ノイズUVの縮小率
+//赤くなる時の上限値
+static const float red_limit = 0.7f;
 
 float4 main(PS_INPUT input) : SV_TARGET
 {
@@ -79,6 +87,10 @@ float4 main(PS_INPUT input) : SV_TARGET
     //アルファチャンネルを持たないテクスチャはサンプル結果が1.0になるため既存モデルへの影響もない)
     result.specular *= texColor.a;
 
+	//最終的な色
     //テクスチャの色に明るさを適用してそのピクセルの色を返す
-    return float4(texColor.rgb * result.light + result.specular + emission.rgb, 1.0f);
+	float4 finalCol = float4(texColor.rgb * result.light + result.specular + emission.rgb, 1.0f);
+
+	//ダメージを食らっているときに赤くしたいのでlerpでredAmount分赤色を混ぜる
+    return float4(lerp(finalCol.rgb,float3(1.0f,0.0f,0.0f),redAmount * red_limit),1.0f);
 }

@@ -16,11 +16,11 @@
 #   PlateDark (通常) 板の暗い面。閉じ具合で左の縁から中央へ伸びる。震えでがたつく
 #     PlateGrid (加算) 板の横スラット(オレンジ)
 #     Edge      (加算) 板の先の縦の光。閉まると左右が中央で合わさって継ぎ目になる
-#   FrameCyan (加算) 光の枠(シアン)。暖色度 w が上がるほど出る確率が下がる
-#   FrameHot  (通常) 光の枠(オレンジ)。出る確率 = w。通常ブレンドでシアンの上に描くので、重なってもオレンジが勝つ(加算だと白くなる)
+#   FrameGreen(加算) 光の枠(緑。12/2にシアンから変更)。暖色度 w が上がるほど出る確率が下がる
+#   FrameHot  (通常) 光の枠(オレンジ)。出る確率 = w。通常ブレンドで緑の上に描くので、重なってもオレンジが勝つ(加算だと白くなる)
 #   Spark     (加算) 縁の火花。出る確率 = 震える強さ
 #   暖色度 w = 1 - (1 - 0.7*In3^2) * (1 - In2)^2  (震え最大でも7割まで。閉まると1)
-#   色は動的パラメーターで変えられないので、シアンとオレンジの枠を確率で出し分けて混ぜている(途中はチラつく=電子ノイズ)。
+#   色は動的パラメーターで変えられないので、緑とオレンジの枠を確率で出し分けて混ぜている(途中はチラつく=電子ノイズ)。
 param([double]$In0 = 3600, [double]$In1 = 1000, [double]$In2 = 0, [double]$In3 = 0,
       [string]$Out = (Join-Path (Split-Path $PSScriptRoot -Parent) 'Shutter_gen.efkproj'),
       [string]$TexPrefix = 'Texture/',
@@ -58,9 +58,9 @@ function Equation([string]$name, [string]$x, [string]$y, [string]$z) {
 }
 
 # ---- 式(番号 = 並び順) ----
-$K = '(1 - 0.7 * @In3 * @In3) * (1 - @In2) * (1 - @In2)'  # 1 - 暖色度(震えは2乗: 弱いうちはシアンが多く、強くなると急にオレンジへ)
+$K = '(1 - 0.7 * @In3 * @In3) * (1 - @In2) * (1 - @In2)'  # 1 - 暖色度(震えは2乗: 弱いうちは緑が多く、強くなると急にオレンジへ)
 # 出し分けに使う乱数。値は最小/最大の2つの式で別々に計算され、その間の乱数になる(rand() だと半端な大きさになる)ので、
-# 同じフレームなら同じ値になる「時間から作る乱数」を使う。シアンとオレンジは同じ値で出し分けるので、必ずどちらか一方が出る。
+# 同じフレームなら同じ値になる「時間から作る乱数」を使う。緑とオレンジは同じ値で出し分けるので、必ずどちらか一方が出る。
 # 掛ける数は、1フレーム(1/60秒)で位相が約2.4ラジアン(黄金角)進むように選んだ(2πの倍数に近いと値がゆっくりしか変わらない)。
 $hash = '(0.5 + 0.5 * sin(@GTime * 3913.9))'
 $hashSpark = '(0.5 + 0.5 * sin(@GTime * 2107.0 + 1.7))'
@@ -70,7 +70,7 @@ $shakeY = '(rand() - 0.5) * @In3 * 0.5'
 $H = '@In1 * 0.02'
 $eqs = @(
     (Equation 'ShutterFrameLoc'      '-@In0 * 0.005' '0' '0'),                                   # 0 左半分の中心
-    (Equation 'ShutterFrameCyanScale' "@In0 * 0.01 * step($hash, $K)" $H '1'),                   # 1
+    (Equation 'ShutterFrameGreenScale' "@In0 * 0.01 * step($hash, $K)" $H '1'),                  # 1
     (Equation 'ShutterFrameHotScale'  "@In0 * 0.01 * (1 - step($hash, $K))" $H '1'),             # 2
     (Equation 'ShutterFrameDarkScale' '@In0 * 0.01' $H '1'),                                     # 3
     (Equation 'ShutterPlateLoc'   "-@In0 * 0.01 * (1 - 0.5 * $P) + $shakeX" $shakeY '0'),        # 4 板の中心(左の縁から伸びる)
@@ -98,9 +98,9 @@ $spark = @"
 </Node>
 "@
 $mirrorChildren = @(
-    (Layer 'FrameDark' 'SH_FrameDark.png' 'Blend' @(6, 12, 22, 150) 0 3),
+    (Layer 'FrameDark' 'SH_FrameDark.png' 'Blend' @(4, 18, 8, 150) 0 3),
     (Layer 'PlateDark' 'SH_Flat.png' 'Blend' @(55, 4, 2, 150) 4 5 -children $plateChildren),
-    (Layer 'FrameCyan' 'SH_Frame.png' 'Add' @(70, 215, 255, 210) 0 1),
+    (Layer 'FrameGreen' 'SH_Frame.png' 'Add' @(60, 255, 110, 210) 0 1),
     (Layer 'FrameHot' 'SH_Frame.png' 'Blend' @(255, 115, 30, 215) 0 2),
     $spark
 ) -join "`n"

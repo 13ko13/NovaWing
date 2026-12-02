@@ -163,10 +163,6 @@ void Player::OnInit()
 		std::make_shared<NoneState>(
 			std::static_pointer_cast<Player>(shared_from_this()));
 
-	//ダメージバッファを作成
-	m_cbufferDamage = CreateShaderConstantBuffer(sizeof(DamageBuffer));
-	m_pCBufferDamageData = static_cast<DamageBuffer*>(GetBufferShaderConstantBuffer(m_cbufferDamage));
-
 	//ダメージシェーダのロード
 	m_damageShaderPSH = LoadPixelShader(damage_shader_path);
 }
@@ -539,13 +535,6 @@ void Player::DrawPlayer()
 
 	LightingManager::GetInstance().ApplyShader(false, 0.0f);
 	BindShaderBuffers();
-
-	if (m_isDamageEffect)
-	{
-		//ダメージシェーダに定数バッファをセットする
-		SetShaderConstantBuffer(m_cbufferDamage, DX_SHADERTYPE_PIXEL, ShaderRegister::cbuffer_damage);
-		SetUsePixelShader(m_damageShaderPSH);
-	}
 
 	// プレイヤーのモデルを描画する
 	MV1DrawModel(m_modelHandle);

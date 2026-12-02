@@ -39,7 +39,7 @@ def cleanup():
             bpy.data.objects.remove(ob, do_unlink=True)
     # "Stagger" は今は作らない動き。以前の作り直しで残ったものを消すために名前だけ残す
     names = ("Idle", "NetReady", "NetFire", "VentOpen", "VentLoop", "VentClose",
-             "RocketOpen", "RocketClose", "Stagger", "ArmatureAction", "Boss2_ArmatureAction")
+             "RocketOpen", "RocketClose", "Death", "Stagger", "ArmatureAction", "Boss2_ArmatureAction")
     for a in list(bpy.data.actions):
         if a.name.split(".")[0] in names:
             bpy.data.actions.remove(a)
@@ -1221,7 +1221,76 @@ def build_attack_actions(arm_ob):
         (0, {"RocketHatch": {"rot": (75, 0, 0)}}), (9, {"RocketHatch": {"rot": (-5, 0, 0)}}),
         (12, {"RocketHatch": {"rot": (0, 0, 0)}}),
     ]))
+    acts.append(build_action(arm_ob, "Death", DEATH_LEN,
+                             [(f, death_pose(f)) for f in range(0, DEATH_LEN + 1, 2)]))
     return acts
+
+
+# ------------------------------------------------------------
+# 死亡(Death): 300F、ループしない。ゲームの死亡待機(330F)の間に1回流す
+# 爆発の衝撃でのけぞる → 力が抜けて腕・ポッド・装甲・ハッチが垂れる →
+# ガタガタ震えながら前に傾いて沈む。90F(1面のボスの死亡音と同じ時間)にもう一度大きくはねる。
+# 遠くに小さく映るので、動きは大げさに(『やり過ぎてちょうどよい』)
+# ------------------------------------------------------------
+DEATH_LEN = 300
+
+
+def smooth01(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
+def shake(f, seed):
+    """毎回同じになるガタガタ(-1〜1)"""
+    x = math.sin(f * 12.9898 + seed * 78.233) * 43758.5453
+    return (x - math.floor(x)) * 2.0 - 1.0
+
+
+def jolt(f, at, rise=3.0, decay=10.0):
+    """at で一気に1になり、そのあと少しずつ0へ戻る"""
+    if f < at - rise:
+        return 0.0
+    if f < at:
+        return (f - (at - rise)) / rise
+    return math.exp(-(f - at) / decay)
+
+
+def death_pose(f):
+    hit = jolt(f, 2, rise=2.0, decay=9.0)                  # 最初の爆発の衝撃
+    kick = jolt(f, 90, decay=12.0) + 0.45 * jolt(f, 165) + 0.3 * jolt(f, 232)  # あとの爆発
+    droop = smooth01((f - 4) / 56.0)                        # 力が抜けて垂れる(60Fまで)
+    fall = smooth01((f - 12) / 288.0)                       # 傾いて沈む(最後まで)
+    # 震えの強さ: 最初に強く、90Fの後から少しずつ弱まる
+    amp = min(1.0, f / 6.0) * (1.0 if f < 90 else 1.0 - 0.7 * (f - 90) / 210.0) + 0.8 * kick
+    # 垂れたポッドが振り子のように揺れて止まる
+    swing = 0.0 if f < 6 else 14.0 * math.sin((f - 6) * 0.22) * math.exp(-(f - 6) / 45.0)
+
+    def s(seed, k):
+        return k * amp * shake(f, seed)
+
+    return {
+        # 本体: のけぞって後ろへ → 前に傾き、右へ転がり、少し沈む
+        # (ゲームの死亡時のカメラではボスが画面の下のほうに映るので、沈みすぎると画面の外に出る)
+        "Body": {"rot": (-20 * hit - 12 * kick + 24 * fall + s(1, 2.0),
+                         9 * fall + 4 * kick + s(2, 2.0),
+                         -6 * fall + s(3, 1.5)),
+                 "loc": (s(4, 0.15),
+                         1.6 * hit + 0.6 * kick + 0.5 * fall,
+                         0.5 * hit + 0.3 * kick - 0.7 * fall + s(5, 0.15))},
+        # 腕: はね上がってから、だらんと垂れる(右を深く)
+        "Arm_L": {"rot": (0, 24 * hit + 14 * kick - 40 * droop + s(6, 3.0), 0)},
+        "Arm_R": {"rot": (0, -24 * hit - 14 * kick + 46 * droop + s(7, 3.0), 0)},
+        # ポッド: はね上がってから、前に垂れて揺れる
+        "Pod_L": {"rot": (-28 * hit - 18 * kick + 38 * droop + swing + s(8, 4.0), 0, 10 * droop)},
+        "Pod_R": {"rot": (-28 * hit - 18 * kick + 44 * droop - 0.8 * swing + s(9, 4.0), 0, -14 * droop)},
+        # 装甲: 衝撃で開き、そのまま半開きで震える(左右でずらす)
+        "PodArmor_L_Top": {"rot": (-(70 * hit + 30 * droop) + s(10, 8.0), 0, 0)},
+        "PodArmor_L_Bottom": {"rot": (60 * hit + 15 * droop + s(11, 8.0), 0, 0)},
+        "PodArmor_R_Top": {"rot": (-(70 * hit + 12 * droop) + s(12, 8.0), 0, 0)},
+        "PodArmor_R_Bottom": {"rot": (60 * hit + 35 * droop + s(13, 8.0), 0, 0)},
+        # ロケットのハッチ(下あご): 開いて、ぶら下がる
+        "RocketHatch": {"rot": (70 * hit + 45 * droop + s(14, 6.0), 0, 0)},
+    }
 
 
 def main():

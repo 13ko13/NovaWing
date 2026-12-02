@@ -32,9 +32,9 @@
 namespace
 {
 	//プレイヤーがダメージを食らった時のカメラを揺らす力
-	constexpr float shake_power = 7.0f;
+	constexpr float shake_power = 18.0f;
 	//プレイヤーがダメージを食らった時にどのくらいの時間カメラを揺らすか
-	constexpr int shake_frame = 18;
+	constexpr int shake_frame = 23;
 	//ビルの中にプレイヤーが入っているかを判定するための
 	//線の長さ
 	constexpr float inside_check_length = 100000.0f;
