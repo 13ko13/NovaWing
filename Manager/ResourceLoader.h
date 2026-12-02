@@ -166,6 +166,7 @@ public:
 		WarningEdge,//WARNING中に画面の縁を赤くする画像
 
 		BossAppearMovie,//ボス登場ムービー(動画もLoadGraphで読み込む)
+		BossAppear2Movie,//2ステージ目のボス登場ムービー
 	};
 
 	//エフェクトの種類

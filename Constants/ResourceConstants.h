@@ -181,6 +181,8 @@ namespace
 	//---------- 動画のパス ----------
 	//ボス登場ムービー
 	constexpr const wchar_t* boss_appear_movie_path = L"Data/Movie/BossAppear.ogv";
+	//2ステージ目のボス登場ムービー
+	constexpr const wchar_t* boss_appear2_movie_path = L"Data/Movie/BossAppear2.ogv";
 
 	//---------- エフェクトのパス ----------
 	constexpr const wchar_t* player_bullet_effect_path = L"Data/Effect/PlayerBullet/PlayerBullet.efk";

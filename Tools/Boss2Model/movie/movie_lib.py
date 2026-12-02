@@ -155,9 +155,36 @@ def game_material(name, albedo, normal=None, emission=None, metallic=None):
     for i in range(3):
         L(spec.outputs[0], spec_v.inputs[i])
     col = vmath("ADD", lit.outputs[0], spec_v.outputs[0])
+
+    def value(label):
+        n = N("ShaderNodeValue")
+        n.name = label
+        n.outputs[0].default_value = 1.0
+        return n
+
+    # 本体の明るさ(ムービーで暗闇の中に沈めるときに下げる。通常は1)
+    dim = vmath("SCALE", col.outputs[0])
+    L(value("BodyLight").outputs[0], dim.inputs["Scale"])
+    col = dim
     if emission:
         emi = tex(emission)
-        col = vmath("ADD", col.outputs[0], emi.outputs["Color"])
+        # 発光の強さ(光る所だけを先に出す・点滅させるときに変える。通常は1)
+        glow = vmath("SCALE", emi.outputs["Color"])
+        L(value("EmiScale").outputs[0], glow.inputs["Scale"])
+        col = vmath("ADD", col.outputs[0], glow.outputs[0])
+
+    # 輪郭の光(ムービーで闇の中の形を浮かせるときに足す。通常は0)
+    rim_value = value("RimLight")
+    rim_value.outputs[0].default_value = 0.0
+    facing = vmath("DOT_PRODUCT", nN.outputs[0], geo.outputs["Incoming"])
+    edge = math_("SUBTRACT", None, math_("ABSOLUTE", facing.outputs["Value"]).outputs[0], va=1.0, clamp=True)
+    edge = math_("POWER", edge.outputs[0], None, vb=2.5)
+    edge = math_("MULTIPLY", edge.outputs[0], rim_value.outputs[0])
+    rim = N("ShaderNodeVectorMath")
+    rim.operation = "SCALE"
+    rim.inputs[0].default_value = (0.55, 0.34, 1.0)
+    L(edge.outputs[0], rim.inputs["Scale"])
+    col = vmath("ADD", col.outputs[0], rim.outputs[0])
 
     em = N("ShaderNodeEmission")
     L(col.outputs[0], em.inputs["Color"])
@@ -263,8 +290,6 @@ def setup_world(equi_path):
 # ---------------------------------------------------------------- 街(CSVの配置どおり)
 LOOP_START = 34000.0
 LAP = 16000.0
-# ボス(ワールドz=0)のループ内の位置: ボスCSVのz=60460
-BOSS_LOCAL_Z = LOOP_START + (60460.0 - LOOP_START) % LAP
 
 
 def _import_fbx(path):
@@ -313,18 +338,23 @@ def read_csv(name):
     return rows
 
 
-def build_city(z_min, z_max):
-    """ボス(ワールドz=0)から見て z_min〜z_max に入るループ区間の地面とビルを置く"""
-    coll = bpy.data.collections.new("City")
+_PROTOS = {}
+
+
+def build_city(name, z_min, z_max, origin_stage_z):
+    """ムービーのz=0がステージのz=origin_stage_zになるように、z_min〜z_max に入る地面とビルを置く。
+    戻り値は(コレクション, 置いた数)。ステージのzは、ステージを始めた位置からの距離"""
+    coll = bpy.data.collections.new(name)
     bpy.context.scene.collection.children.link(coll)
-    protos = {}
+    protos = _PROTOS
+    local_z = LOOP_START + (origin_stage_z - LOOP_START) % LAP
     count = 0
     for model, v in read_csv("Building.csv"):
         x, y, z, rx, ry, rz, sx, sy, sz = v
         if z < LOOP_START:
             continue
-        # 周回を足して、ワールドzが範囲に入るものを探す
-        wz = z - BOSS_LOCAL_Z
+        # 周回を足して、ムービーのzが範囲に入るものを探す
+        wz = z - local_z
         k = math.ceil((z_min - wz) / LAP)
         wz += k * LAP
         if wz >= z_max:
@@ -344,7 +374,7 @@ def build_city(z_min, z_max):
         o.rotation_euler = (0, 0, -math.radians(ry))
         o.scale = (sx, sz, sy)  # Blenderの(x, y, z) = ゲームの(x, z, y)
         count += 1
-    return count
+    return coll, count
 
 
 # ---------------------------------------------------------------- 雨(Data/Effect/Rain の再現)

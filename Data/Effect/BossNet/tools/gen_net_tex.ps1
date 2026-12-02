@@ -32,11 +32,7 @@ function Smooth([double]$e0, [double]$e1, [double]$x) {
     return $t * $t * (3 - 2 * $t)
 }
 
-# 縁(t=1)で必ず0になる断面。t = 中心からの距離(0〜1)。横(U)=線の長手方向、縦(V)=断面(予告の線用。予告は今まで通り固定の板)
-# Flat: ほぼ一様で縁だけ柔らかい(予告の暗い層用)
-Save-Tex 16 128 { param($u, $v) $t = [math]::Abs($v - 0.5) * 2; 1 - (Smooth 0.72 1.0 $t) } 'NB_Flat.png'
-# Core: 細く鋭い芯(予告の点滅する芯用)
-Save-Tex 16 128 { param($u, $v) $t = [math]::Abs($v - 0.5) * 2; [math]::Exp(-5.0 * $t * $t) * (1 - (Smooth 0.6 1.0 $t)) } 'NB_Core.png'
+# 予告のジッパーのテクスチャは gen_zipper_tex.ps1 で作る
 
 # Head: 先端の光(丸い芯 + 十字の光条)。端で0
 Save-Tex 128 128 {

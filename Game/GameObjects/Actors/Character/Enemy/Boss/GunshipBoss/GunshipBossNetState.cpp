@@ -47,7 +47,7 @@ namespace
 	constexpr float net_line_radius = 30.0f;
 
 	//網攻撃の本番のレーザーが伸びきるフレーム数
-	constexpr int laser_extend_frame = 20;
+	constexpr int laser_extend_frame = 40;
 
 	//網をボスのどのぐらい前に出すか
 	constexpr float net_pos_offset_z = 400.0f;

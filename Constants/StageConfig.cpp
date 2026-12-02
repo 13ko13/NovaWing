@@ -42,10 +42,10 @@ namespace
 			ResourceLoader::GraphicID::BossAppearMovie,
 			0.0f,2700.0f,1020.0f,StageConfig::BossType::Spider
 		},
-		//2ステージ目
+		//2ステージ目(ムービーの最後のカメラはボスより300上)
 		{ L"Stage2",false,56300.0f,false, 34000.0f,16000.0f,true,
-			ResourceLoader::GraphicID::BossAppearMovie,
-			1000.0f,2700.0f,1020.0f,StageConfig::BossType::GunShip
+			ResourceLoader::GraphicID::BossAppear2Movie,
+			1000.0f,2700.0f,300.0f,StageConfig::BossType::GunShip
 		},
 	};
 }

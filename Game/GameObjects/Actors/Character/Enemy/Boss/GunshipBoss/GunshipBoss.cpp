@@ -53,11 +53,8 @@ namespace
 	//ダメージが減らされる弾のダメージ倍率
 	constexpr float reduced_damage_rate = 1.0f / 10.0f;
 
-	//点滅が持続する時間
-	constexpr int blinking_frame = 30;
-
-	//点滅させる間隔
-	constexpr int blinking_interval = 5;
+	//死亡待機に入ってから死亡音を鳴らすまでのフレーム数
+	constexpr int death_sound_delay_frame = 90;
 }
 
 GunshipBoss::GunshipBoss(GunshipBossData& data) :
@@ -163,16 +160,6 @@ void GunshipBoss::Update()
 
 			//ステートの更新
 			UpdateState();
-
-			//ダメージを食らっていたら顔面を点滅させる
-			if (m_damageBlinkingFrame > 0)
-			{
-				m_damageBlinkingFrame++;
-				if (m_damageBlinkingFrame > blinking_frame)
-				{
-					m_damageBlinkingFrame = 0;
-				}
-			}
 		}
 		//BossBase(Character)の更新処理を呼ぶ
 		BossBase::Update();
@@ -180,6 +167,12 @@ void GunshipBoss::Update()
 	else
 	{
 		m_dyingFrame++;
+		//少し遅れて死亡音を鳴らす
+		//(今は仮で1ステージ目のボスと同じ音)
+		if (m_dyingFrame == death_sound_delay_frame)
+		{
+			m_pSoundManager.lock()->Play(SoundManager::SoundType::BossDeath);
+		}
 		//死亡待機の時間が経ったら本当に死ぬ
 		if (m_dyingFrame >= m_trueDeadFrame)
 		{
@@ -305,9 +298,6 @@ void GunshipBoss::TakeDamage(int damage)
 
 	//被弾音を鳴らす
 	m_pSoundManager.lock()->Play(SoundManager::SoundType::BossDamage);
-
-	//点滅開始
-	m_damageBlinkingFrame = 1;
 
 	//ダメージを受けたので赤くするエフェクトを出し始める
 	StartDamageEffect();

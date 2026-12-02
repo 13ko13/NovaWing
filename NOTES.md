@@ -3299,3 +3299,83 @@
 - **これから(順に)**: ③Characterに「赤くなってからのフレーム」と長さの定数・始める関数・進める関数(`redAmount = 1 − 割合`、`UpdateShaderConstantBuffer`、長さを超えたら0)。置き場所はユーザー案でEnemyBaseではなくCharacter(プレイヤーも同じことをしているので1つにまとめられる)。`Character::Update`は呼ばない敵がいるので、進める関数は各`Update`から呼ぶ ④2ステージ目のボスで試す(`TakeDamage`で始め、`Update`の`if (!m_isDying)`の外で進める) ⑤見た目の調整(上限・曲線・長さ) ⑥2ステージ目のボスのエミッション切り替えを片付け(`m_damageBlinkingFrame`・`blinking_*`・`Draw`の分岐・`Boss2EmissionDamage`の登録) ⑦ほかの敵へ広げる(EnemyBaseの`TakeDamage`で始め、各敵の`Update`で進める。蜘蛛のボスの顔の点滅をどうするかもここで決める) ⑧プレイヤーを移す(任意。今は`sin`で0→1→0・当たり直してもやり直さない・DamagePSで上限0.5、をそろえるか決める) ⑨細かい所([ShaderRegister.h:61](Constants/ShaderRegister.h#L61)のコメント、[Player.cpp:542](Game/GameObjects/Actors/Character/Player/Player.cpp#L542)の二重セット)。
 - **(12/2終了時点・ユーザー作業中)③④の途中**: [Character](Game/GameObjects/Actors/Character/Character.h)に`m_redFrame`・`red_frame_max`(30)・`StartDamageEffect()`(1にする)・`UpdateDamageEffColor()`(1つ進めて`redAmount = clamp(1 − frame/30, 0, 1)`)。2ステージ目のボスは[Update](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L192)で進め、[TakeDamage](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L313)で始める。ゲームで未確認。Claudeが気づいた点(12/2のコミットのときに伝えた): (a)`UpdateDamageEffColor`に`UpdateShaderConstantBuffer(m_cbufferDamage)`がないので、値がGPUに送られず赤くならない (b)`m_redFrame`が0(一度も当たっていない)でも進めるので、出てきた瞬間に1→`redAmount`が約0.97になり、出現直後に赤くなって30Fで戻る。0のときは進めない・長さを超えたら0に戻す、などが要る。
 - ほかのユーザーの変更(12/2): プレイヤー被弾時のカメラの揺れを7/18F→18/23F([CollisionManager.cpp:35-37](Manager/CollisionManager.cpp#L35-L37))、DamagePSの赤の上限0.5→0.7([DamagePS.hlsl:37](DamagePS.hlsl#L37))。
+### 2026-12-02 ノートを見て(家のPC)
+- 学校の12/2の作業(`7aa780e`・`6fecf06`)を取り込み済み、未コミットの変更なしを確認。
+- 赤くする仕組みは(a)(b)の2点とも未修正のまま([Character.cpp:74-83](Game/GameObjects/Actors/Character/Character.cpp#L74-L83))。次の1手は(a)。
+- コスト表: アルファ全111h・残50h(S 28・A 2・B 15.5・C 4.5)、全体の残り96h、残り29日で約3.3h/日(今の平均2h/日)。アルファ終了は12/3。
+- 未回答: 弱点露出中の煙のタスク追加(案: エフェクトの下に見積2h・B・ベータ)。
+- (12/2・家)弱点の煙をコスト表の106行(エフェクトの最後)に追加: 見積1・B・ベータ(ユーザー指定、作業はClaude)。ベータ全55/残46、合計247/残97。続けて「放熱部分を滑らかに赤く」(37行)を再開。次の1手は(a)の送り忘れ。
+- (12/2・家、ユーザー実装、ビルドOK)2ステージ目のボスの被弾で赤くする(37行)ができた(ゲームで「良い感じ」): [Character.cpp:74-94](Game/GameObjects/Actors/Character/Character.cpp#L74-L94)に送信(`UpdateShaderConstantBuffer`)と`m_redFrame > 0`のときだけ進める条件、赤の上限は[LightingPS.hlsl:44](LightingPS.hlsl#L44)で0.5。古いエミッション点滅(`m_damageBlinkingFrame`・`blinking_*`)は削除。残り: `Boss2EmissionDamage`の登録の削除(使っていない)、`m_redFrame`は30を超えても数え続ける(任意で0に戻す)、ほかの敵へ広げる。
+- (12/2・家)2ステージ目のボスの死亡(32行)はゲームで確認OK(「一応良い感じ」)。死亡時のエフェクトはまだ仮なので、後で別のエフェクトを用意したい(ユーザー)。死亡音(90F目の`BossDeath`)は未実装。
+- (12/2・家、ユーザー依頼でClaudeが実装、ビルドOK、ゲームで未確認)2ステージ目のボスの死亡音: [GunshipBoss.cpp](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp)の定数`death_sound_delay_frame`(90)と、`Update`の`m_dyingFrame++`の後ろで`BossDeath`を鳴らす。音は仮で1ステージ目のボスと同じ。
+- (12/2・家)コスト表の32行(死亡・実1h)と37行(被弾で赤く・実0.5h)を完了にした(作業はClaude)。アルファ残48h、全体の残り95h、残り29日。次の候補は41行(2ステージ目の登場演出2h)。
+### 2026-12-02 2ステージ目のボス登場: ムービー作り直しとカメラの試作(家、ユーザー入浴中にClaudeが作業)
+- **依頼**: ユーザー「BLEACHのエスパーダの登場をオマージュ(空が口を開けるように開く)」→開く向きは「かっこよければどっちでも」→「いない間に動画を作って、合わせたカメラも一度作ってみて。いい感じならあなたのコードを消して私が書く。許可は出せないので勝手に進めて」。
+- **ムービー**(`Data/Movie/BossAppear2.ogv`/`.mp4`を差し替え、6秒): ゲームと同じ正面の画→雨の空に横一直線の紫の線→歯のかみ合った縁が上下に開く(中は真っ暗)→闇の中でポッドと目が先に光る→飛び出して頭上を通る→回り込む→顔のアップ→ゲームのカメラ位置へ引く。今の色(黄色)・大きさ(1.5倍)に合わせた。横向きにしたのはボスが横に広いこと・左右から閉まる扉と見分けるため。
+  - 作り方: [build_movie.py](Tools/Boss2Model/movie/build_movie.py)(`--fbx`と`--tex`で同じときに焼いたモデルと画像を渡す。学校のBlender 5.2で焼いた`Data/Model/Boss2.fbm`と家で書き出したFBXはUVが合わないため)→[encode.ps1](Tools/Boss2Model/movie/encode.ps1)。180コマで約5分。
+  - 街は最初のカット(カメラ基準)と後半(ボス基準)で置き場所を変え、カットの切り替わりで入れ替えている。WARNING中に普通の速さで飛んだ場合の位置に合わせた(ブースト・ブレーキを使うと建物の並びがずれる)。
+- **カメラの試作(あとでユーザーが書き直す。コードには`【試作】`の印)**:
+  - 揺れの最後の60Fで、追従の位置から「x=0・y=600・自機の300前・水平」へ寄せる。自機は画面の外へ抜ける。→ムービーの最初の0.2秒はゲーム画面に重ねて少しずつ出す→終了は今までの`OnZoomUp`(2ステージ目の高さを1020→300にした)。1ステージ目は変わらない。
+  - **カメラの場所**: [GameCamera.h:36-44](Game/GameObjects/Camera/GameCamera.h#L36-L44)・[61-62](Game/GameObjects/Camera/GameCamera.h#L61-L62)・[79-88](Game/GameObjects/Camera/GameCamera.h#L79-L88)、[GameCamera.cpp:7](Game/GameObjects/Camera/GameCamera.cpp#L7)・[11-18](Game/GameObjects/Camera/GameCamera.cpp#L11-L18)・[126-130](Game/GameObjects/Camera/GameCamera.cpp#L126-L130)・[154-155](Game/GameObjects/Camera/GameCamera.cpp#L154-L155)・[168-194](Game/GameObjects/Camera/GameCamera.cpp#L168-L194)、[GameScene.cpp:83-88](Scene/GameScene.cpp#L83-L88)・[566-571](Scene/GameScene.cpp#L566-L571)・[882-891](Scene/GameScene.cpp#L882-L891)、「このステージで使うか」の[StageConfig.h:48-49](Constants/StageConfig.h#L48-L49)・[77-79](Constants/StageConfig.h#L77-L79)と[StageConfig.cpp:35-36](Constants/StageConfig.cpp#L35-L36)・[78](Constants/StageConfig.cpp#L78)(表の`false`/`true`も)。
+  - **ムービーの登録(カメラを消しても必要)**: [ResourceLoader.h:169](Manager/ResourceLoader.h#L169)、[ResourceLoader.cpp:131](Manager/ResourceLoader.cpp#L131)・[572](Manager/ResourceLoader.cpp#L572)、[ResourceConstants.h:184-185](Constants/ResourceConstants.h#L184-L185)、[StageConfig.cpp:47-51](Constants/StageConfig.cpp#L47-L51)(ムービーのIDと高さ300)。
+- **確認**: Debug/Releaseともビルドが通る。一時的なコード(2ステージ目を直接始めて自機を無敵にし、要所の画面を保存)で実際に動かし、開始と終了のつなぎ目を比べた→道・線路・地平線はそろい、終了側はボスの位置と大きさが一致。建物は少し違う所がある。一時コードは削除済み。**音・動きの感触はユーザー未確認**。
+- **気になる点**: ①WARNINGの最後の約0.5秒は、操作できるのに自機が画面の外(敵がいると見えないまま被弾しうる) ②ムービーは飛ばせない・止められない(タスクにする候補) ③`Log.txt`と`.pso`類は実行とビルドで変わっている。
+- コスト表の41行(2ステージ目の登場演出)はまだ未完了のまま(ユーザーの確認待ち)。
+### 2026-12-02 登場ムービー第2版: ジッパーが左から右へ開く・質感の作り直し(Claude、ユーザー依頼)
+- **依頼**: 「良い感じではあるが、ちゃんとジッパーが左から右に開く感じが欲しい。ぱかっと開かないので」「少し安っぽく見える。丁寧にかっこよく」。
+- **流れ(秒)**: 0.13〜0.57 閉じたジッパーが左から現れる / 0.57 引き手が出る / 0.7〜1.6 引き手のアップ。左から右へ走り後ろから開く / 1.6〜1.9 口が大きく開く(衝撃波) / 2.0 闇の中のボス、2.2 目とポッドが光る / 2.83 飛び出す / 3.5〜3.9 後ろで引き手が戻って閉じる / 以降は前の版と同じ。最初と最後のコマの構図は前の版と同じなので、**ゲームのコード(カメラの試作)は変えていない**。
+- **質感**: 立体の金属の歯と引き手・持ち手・両端の止め金具・布テープと縫い目、渦を巻く歪んだ空間と星、放電・火花・火の粉、周りの空の陰り、光のにじみ(光る所だけ別に撮ってぼかして重ねる)。作り方は新しい[zipper_lib.py](Tools/Boss2Model/movie/zipper_lib.py)と[build_movie.py](Tools/Boss2Model/movie/build_movie.py)、にじみの合成は[encode.ps1](Tools/Boss2Model/movie/encode.ps1)。[movie_lib.py](Tools/Boss2Model/movie/movie_lib.py)に輪郭の光`RimLight`・本体の明るさ`BodyLight`・発光の強さ`EmiScale`を足した。
+- **不具合と対処**: ffmpeg 9.0.1のTheora変換で`.ogv`に緑のブロックと残像が出た(`.mp4`と元の画像は正常)→全コマをキーフレームにする(`-g 1 -q:v 7`)で解消。全180コマを元の画像と比べて確認(最低41dB)。ゲーム(DxLib)でも一時コードで再生して正常を確認し、一時コードは削除済み。
+- **未対応**: ムービーに音はない(ジッパーの音などはゲーム側で鳴らす必要がある)。スキップ・一時停止もまだ。ユーザーの確認待ち。
+### 2026-12-02 ボスをジッパーで統一する方針(ユーザー決定)
+- ムービー第2版は「めちゃくちゃ良すぎ」。技のエフェクトやモデルもジッパー関係にしたい。
+- **ロケット(ユーザーの案)**: 今の「ハッチが開いて撃つ」動きではなく、**発射口そのものがジッパーのように開き、虚無の空間からロケットがやってくる**。
+- **以下はClaudeの案をユーザーが「とりあえずOK」**:
+  - 網: 予告=閉じたジッパー、発射=引き手が走って開き、レーザーが出る(今の`NetWarning`/`NetLaser`は`@In0`=伸びた割合・長さを受け取っているので、先端に引き手を走らせられる)。
+  - 扉: 巨大なジッパーが閉まる。
+  - 死亡: ジッパーに吸い込まれて閉じる(仮の死亡エフェクトを作り直すときに。登場と対になる)。
+  - モデル: 正面から見える大きいジッパーの飾りを2〜3か所だけ(遠くで小さく映るので)。
+  - 色: 紫=ジッパー、黄=弱点。混ぜない。
+- おすすめの順番は網から。1回の会話で1つずつ(トークン節約)。見た目はムービーのジッパー([zipper_lib.py](Tools/Boss2Model/movie/zipper_lib.py))と合わせる。
+- ロケットに関係する今のコード: [GunshipBossRocketState.cpp:15-17](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossRocketState.cpp#L15-L17)(`RocketOpen`/`RocketClose`)・[29-34](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossRocketState.cpp#L29-L34)(発射位置の目印は`Muzzle_Rocket_0`〜`3`の4つ)。仕様は[BOSS2_SPEC.md](BOSS2_SPEC.md)の4章と5章(ハッチ)なので、決まったら直す。
+- コスト表にはまだ足していない(ジッパー化は追加の作業。足すなら見積・優先度・バージョンを聞く)。
+
+### 2026-12-02 引き継ぎ(会話を新しくする時点の状態)
+- **未コミット**: 登場ムービー第2版(`Data/Movie/BossAppear2.*`、`Tools/Boss2Model/movie/`。`zipper_lib.py`は新規ファイル)、カメラの試作とムービーの登録、被弾で赤くする処理、古い点滅の削除、2ステージ目のボスの死亡音、コスト表(煙の行を追加・32行と37行を完了)、ノート。
+- **ユーザーの確認待ち**: ゲーム内でのムービーとカメラの動き。良ければ、カメラの`【試作】`コードを消してユーザーが書き直す(場所は上の「2026-12-02 2ステージ目のボス登場」の一覧。1手ずつ案内する)。コスト表41行(登場演出)はそれが済むまで未完了。
+- **残っている小さいこと**: `Boss2EmissionDamage`の登録の削除(使っていない)/ `m_redFrame`が30を超えても数え続ける(任意)/ ムービーの音(時間の目安: 引き手が出る0.6秒、走る0.7〜1.6秒、口が開く1.7秒、目が光る2.2秒、飛び出す2.8秒)/ ムービーのスキップと一時停止。
+- コスト表(12/2時点): アルファ残48h、全体の残り95h(煙の1hを含む。32・37行の完了後)。
+### 2026-12-02 ノートを見て(引き継ぎ後の新しい会話)
+- ノート・コスト表・カレンダーを確認(コードは変更なし)。未コミットの内容は上の引き継ぎのとおり。
+- アルファ残48h(S 26・A 2・B 15.5・C 4.5)、ベータ残46h、全体の残り95h。アルファ終了は12/3、残り29日で約3.3h/日(今の平均2.03h/日)。
+- 次の1手: 2ステージ目のボス登場のムービーとカメラの動きをゲームで確認(ユーザー)。
+### 2026-12-02 網の攻撃をジッパー化(ユーザー決定、エフェクトはClaude。C++の変更なし、**ゲームで未確認**)
+- **決めた流れ(ユーザー)**: ジッパーが伸びる → 開く → ビームが出る → 開いたジッパーがパパパッと落ちる。線の色は指定がなかったので、今の緑のまま(紫=ジッパー)。
+- **予告(`NetWarning`)**: 閉じた紫のジッパーが引き手と一緒に始点から20Fで伸び、そのあと紫に弱く点滅(11/25の予告の点滅を引き継ぐ)。
+- **本番(`NetLaser`)**: 引き手が20Fで走り(`laser_extend_frame`と同じ)、後ろから緑の線。開いた片側ずつのかけら(1本あたり8組)が始点側から順にはがれて落ち、約0.7秒で全部消える。渡す値(予告=長さ、本番=割合と長さ)は前と同じ。
+- **調整した理由**: 24本ぶん出るので、かけらを大きく多くすると画面が埋まって網目が見えなかった(最初の1本14組)。数を減らし、早く落として早く消した。点滅も強いと「本番に見える」(11/25の指摘)ので弱くした。
+- **ファイル**: [make_efkproj.ps1](Data/Effect/BossNet/tools/make_efkproj.ps1)(`ZipSprite`・`ZipRoot`)、新規[gen_zipper_tex.ps1](Data/Effect/BossNet/tools/gen_zipper_tex.ps1)と`Texture/NB_Zip*.png`6枚。使わなくなった`NB_Flat.png`・`NB_Core.png`は削除。作り直し: スクリプトで`_gen.efkproj`を作る → エディタで開いて`.efkefc`に保存 → `.efk`を拡大率50で書き出し → `.efkproj`を消す。このフォルダの.ps1もBOM付き。
+- **分かったこと**: 力場の重力は、エフェクトを回しても画面の下向きにはたらく。`GenerationLocation`の直線+順番(Order)で、線の上に始点から順に出せる。
+- **ゲームで見る所**: 伸びる向きと開く向きがそろっているか/落ちるかけらが網目の邪魔にならないか/Debugで重くならないか(本番の直後に一時的に粒が増える)。
+- **残り**: 扉・ロケット・死亡・モデルの飾りのジッパー化。コスト表にはまだ足していない(足すときは見積・優先度・バージョンを聞く)。
+### 2026-12-02 カメラの試作を自分で書き直す(開始。ボスのジッパー化は別の会話で並行中)
+- ユーザーが2ステージ目のボス登場のカメラを自分の手で作り直す。1手目: [GameCamera.h](Game/GameObjects/Camera/GameCamera.h)・[GameCamera.cpp](Game/GameObjects/Camera/GameCamera.cpp)・[GameScene.cpp](Scene/GameScene.cpp)・[StageConfig.h](Constants/StageConfig.h)は「変更を破棄」(差分が試作だけ)、[StageConfig.cpp](Constants/StageConfig.cpp)は手で消す(`BossAppear2Movie`と高さ300は残す)。ユーザーが作業(コードは未変更)。
+- 上の「2026-12-02 2ステージ目のボス登場」の行番号は2か所まちがい: GameScene.cpp 882-891のうち889の`DrawExtendGraph`は残す / StageConfig.hは77-79ではなく78-79(77は`m_bossType`)。
+### 2026-12-02 カメラの試作を削除(Claude、ユーザー依頼。Debugビルド成功、ゲームで未確認)
+- 試作のカメラのコードと、ムービー出だしのフェードインを全部削除。[GameCamera.h](Game/GameObjects/Camera/GameCamera.h)・[GameCamera.cpp](Game/GameObjects/Camera/GameCamera.cpp)・[GameScene.cpp](Scene/GameScene.cpp)・[StageConfig.h](Constants/StageConfig.h)は試作前と同じ。ムービーの登録と、2ステージ目の最後のカメラの高さ300(ムービーの最後のコマとセット)は残した。上の試作の行番号の一覧はもう使わない。
+- **ユーザーが作り直すもの**(1手ずつ案内):
+  1. ムービーの前: WARNINGの揺れの終わりごろ(試作は最後の60F)に、追従カメラを最初のコマの構図(x=0・y=600・自機のzの300前・水平に+Z)へなめらかに移し、ズーム(`OnZoomUp`)が始まるまで保つ。1ステージ目は変えない。構図の値は[build_movie.py](Tools/Boss2Model/movie/build_movie.py)の`START_POS`・`CITY_ORIGIN_FIRST`と合わせる。
+  2. ムービーの出だし0.2秒をゲーム画面に重ねてフェードイン。
+  - 終わり側は作らなくてよい(今の`OnZoomUp`と高さ300で合う)。
+  - 試作の弱点: WARNINGの最後の約0.5秒は、操作できるのに自機が画面の外。
+- 場所の目安: 揺れの開始[GameScene.cpp:558](Scene/GameScene.cpp#L558)、ムービーの描画[GameScene.cpp:865](Scene/GameScene.cpp#L865)、カメラの位置更新[GameCamera.cpp:68](Game/GameObjects/Camera/GameCamera.cpp#L68)。
+- (12/2)ユーザーがカメラを書き始める。大まかなやり方だけ伝えた。まず自分で書き、聞きたい所はユーザーから聞く(こちらから細かい手順は出さない)。
+### 2026-12-02 網のジッパーをゲームで見た感想と、長さの確認(未決定)
+- ユーザー「一気にジッパーが開きすぎてる感じ。予告から本番までを少し長くしたらいいかな」。
+- 実際の長さ(確認済み): アニメは1Fに0.5×速さしか進まない([ModelAnimator.cpp](Utility/ModelAnimator.cpp)の`anim_delta_time`)。`NetReady`は20なので、予告は速さ0.5で**80F(約1.3秒)**。開くのは`laser_extend_frame`=20F(約0.3秒)で24本同時。Claudeの案は「開く時間を40Fにする」(コードの定数と、エフェクトの`$zipFrames`・連番をそろえる必要あり)。ユーザーの返事待ち。
+- 予告を延ばす場合: ブーストだと網まで約110Fなので、予告がそれを超えると開く前に通り抜けられる。
+- **別の不具合(Claudeのミス)**: 同じ理由で、2ステージ目のボスの`Death`(長さ300)は速さ1.0だと600Fかかり、死亡待機330Fでは約半分しか再生されない。90Fのはねも死亡音(90F)と合っていない。直し方は[GunshipBoss.cpp:313](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L313)の`Play`に速さ2.0を渡す。[BOSS2_SPEC.md](BOSS2_SPEC.md)の「速さ1.0でゲームのフレーム数と同じ」も誤り。
+### 2026-12-02 網の開く時間を2倍に・死亡アニメーションの長さを直した(**ゲームで未確認**)
+- **網(ユーザー決定)**: 開く時間を40Fに。ユーザーが`laser_extend_frame`を40に変更。エフェクトは[make_efkproj.ps1](Data/Effect/BossNet/tools/make_efkproj.ps1)の`$zipOpenFrames`=40(**`laser_extend_frame`を変えるときはここも合わせて作り直す**)、かけらを8組→12組にして`NetLaser`を書き出し直した。予告(伸びる20F)は変えていない。
+- **死亡アニメーション(ユーザー「アニメーション側の再生速度を変えれば、コードを変えなくていい」)**: [build_boss2.py](Tools/Boss2Model/build_boss2.py)の`Death`をモデル上150(同じ動きを倍の速さ、`GAME_FRAMES_PER_UNIT`)にして、家のBlender 5.3で作り直した。`Data/Model/Boss2.mv1`と`Boss2.fbm/`の6枚を差し替え(UVが変わるので画像も焼き直し)。コードは変更なし。DxLibで確認: `Death`=150、他のアニメ・骨・面の数は同じ、新旧を同じ時点で描くと見た目が同じ。
+- [BOSS2_SPEC.md](BOSS2_SPEC.md)の「速さ1.0でゲームのF数と同じ」という誤りを直した。`Death`以外のアニメはゲームで2倍の長さのまま(今の手触りで調整済みなので変えていない)。

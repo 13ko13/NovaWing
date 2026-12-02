@@ -73,13 +73,24 @@ void Character::StartDamageEffect()
 
 void Character::UpdateDamageEffColor()
 {
-	//フレームを更新して滑らかに赤くなるようにする
-	m_redFrame++;
-	//赤くなってる割合を計算
-	float redAmountRate = static_cast<float>(m_redFrame) / red_frame_max;
-	//0~1の範囲に収める
-	m_pCBufferDamageData->redAmount = std::clamp(
+	//m_redFrameに1以上の値が入っているということはダメージを食らったということなので
+	//当たってからのフレームを進めて、最初に一気に赤くしてフレームが進むごとに
+	//元の色に戻したいので1からフレームの進み具合を引くことでゆっくり元の色に戻る
+	if (m_redFrame > 0)
+	{
+		//フレームを更新
+		m_redFrame++;
+
+		//フレームの進み具合を計算
+		float redAmountRate = static_cast<float>(m_redFrame) / red_frame_max;
+		//1から引くことでパッと赤くなってゆっくり戻る
+		//割合なので0~1の範囲に収める
+		m_pCBufferDamageData->redAmount = std::clamp(
 		1.0f - redAmountRate, 0.0f, 1.0f);
+
+		//定数バッファの更新
+		UpdateShaderConstantBuffer(m_cbufferDamage);
+	}
 }
 
 

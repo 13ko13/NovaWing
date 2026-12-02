@@ -1221,18 +1221,23 @@ def build_attack_actions(arm_ob):
         (0, {"RocketHatch": {"rot": (75, 0, 0)}}), (9, {"RocketHatch": {"rot": (-5, 0, 0)}}),
         (12, {"RocketHatch": {"rot": (0, 0, 0)}}),
     ]))
-    acts.append(build_action(arm_ob, "Death", DEATH_LEN,
-                             [(f, death_pose(f)) for f in range(0, DEATH_LEN + 1, 2)]))
+    # Death だけは、モデル上の長さをゲームのF数の半分にする(ゲームの死亡待機の時間と死亡音に合わせるため)
+    acts.append(build_action(arm_ob, "Death", DEATH_LEN // GAME_FRAMES_PER_UNIT,
+                             [(f // GAME_FRAMES_PER_UNIT, death_pose(f))
+                              for f in range(0, DEATH_LEN + 1, GAME_FRAMES_PER_UNIT)]))
     return acts
 
 
 # ------------------------------------------------------------
-# 死亡(Death): 300F、ループしない。ゲームの死亡待機(330F)の間に1回流す
+# 死亡(Death): ゲームの300F、ループしない。ゲームの死亡待機(330F)の間に1回流す
+# ゲームは速さ1.0でも、1Fにアニメの時間を0.5しか進めない(ModelAnimator の anim_delta_time)ので、
+# モデル上の長さは150にする。下の death_pose と DEATH_LEN はゲームのF数で書いてある
 # 爆発の衝撃でのけぞる → 力が抜けて腕・ポッド・装甲・ハッチが垂れる →
 # ガタガタ震えながら前に傾いて沈む。90F(1面のボスの死亡音と同じ時間)にもう一度大きくはねる。
 # 遠くに小さく映るので、動きは大げさに(『やり過ぎてちょうどよい』)
 # ------------------------------------------------------------
 DEATH_LEN = 300
+GAME_FRAMES_PER_UNIT = 2  # モデル上の時間1が、ゲームの何Fか
 
 
 def smooth01(x):

@@ -128,6 +128,7 @@ namespace
 
 		//ボス登場ムービー(動画もLoadGraphで読み込み、PlayMovieToGraphで再生する)
 		{ ResourceLoader::GraphicID::BossAppearMovie, boss_appear_movie_path },
+		{ ResourceLoader::GraphicID::BossAppear2Movie, boss_appear2_movie_path },//2ステージ目
 	};
 
 	//モデルIDとパスの対応表
@@ -568,6 +569,7 @@ void ResourceLoader::InitSceneResources()
 		GraphicID::SpecialGaugeFrame, GraphicID::SpecialGauge,
 		GraphicID::WarningFrame, GraphicID::WarningText, GraphicID::WarningSubText,
 		GraphicID::WarningIcon, GraphicID::WarningEdge, GraphicID::BossAppearMovie,
+		GraphicID::BossAppear2Movie,
 		GraphicID::SelectBackGround, GraphicID::BackGame, GraphicID::BackGameOnCursor,
 		GraphicID::BackTitle, GraphicID::BackTitleOnCursor,
 		GraphicID::ButtonA, GraphicID::NextText//チュートリアルのメッセージの「Aで次へ」

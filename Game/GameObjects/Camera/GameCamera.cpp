@@ -31,6 +31,14 @@ namespace
 	constexpr float camera_move_limit_x = 1000.0f;
 	//横の向きに倍率をかけて横を向きすぎないようにする
 	constexpr float camera_yaw_rate = 0.4f;
+
+	//ボス登場時
+	//動画のカメラ位置に移動するのにかける時間
+	constexpr int movie_view_move_frame = 60;
+	//動画のカメラ位置
+	const Vector3 movie_start_view_pos = Vector3(0.0f, 600.0f, 0.0f);
+	//Zだけはプレイヤーより300前に行かせる
+	constexpr float movie_start_view_offset_z = 300.0f;
 }
 
 GameCamera::GameCamera(const std::shared_ptr<Player> pPlayer)
@@ -146,6 +154,12 @@ void GameCamera::OnZoomUp(
 	m_targetPos = pTargetObject.lock()->GetPos() + offset;
 }
 
+void GameCamera::ChangeBossAppearCamera()
+{
+	//動画を見始めたことがわかるようにしたいので、経過フレームに1をいれる
+	m_movieViewFrame = 1;
+}
+
 Vector3 GameCamera::UpdateShake()
 {
 	if (m_shakeFrame < 0)
@@ -186,4 +200,23 @@ void GameCamera::UpdateTargetPos()
 			m_targetPos = m_pos + Vector3(0.0f, 0.0f, camera_to_target);
 		}
 	}
+}
+
+void GameCamera::UpdateBossAppearCamera()
+{
+	//動画を見ている間の時間を計測
+	m_movieViewFrame++;
+	//動画開始前の位置から動画開始時の位置まで移動する時間の進捗を割合で出す
+	float progress = static_cast<float>(m_movieViewFrame) / movie_view_move_frame;
+
+	//プレイヤーの位置
+	Vector3 playerPos = m_pPlayer.lock()->GetPos();
+
+	//今の位置から動画のカメラの位置を、動画の進み具合で移動するように補間
+	Vector3 viewPos = movie_start_view_pos;//カメラの目標地点
+	viewPos.z += playerPos.z + movie_start_view_offset_z;//ZだけはプレイヤーZを参照する必要がある
+	m_pos = Vector3::Lerp(m_pos, viewPos, progress);
+
+	//カメラの向きも同様に行う
+	// m_targetPos = 
 }

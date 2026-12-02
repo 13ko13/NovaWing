@@ -41,7 +41,7 @@ cbuffer DamageBuffer : register(b7)
 //ディゾルブ
 static const float noise_uv_scale = 100.0f;//ノイズUVの縮小率
 //赤くなる時の上限値
-static const float red_limit = 0.7f;
+static const float red_limit = 0.5f;
 
 float4 main(PS_INPUT input) : SV_TARGET
 {

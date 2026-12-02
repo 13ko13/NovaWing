@@ -33,6 +33,9 @@ public:
 	//現在ズーム中かを返す
 	bool IsZoom() const { return m_zoomSpeed > 0.0f; }
 
+	//ボス登場時カメラに遷移する
+	void ChangeBossAppearCamera();
+
 private:
 	/// <summary>
 	/// 揺れの更新
@@ -48,6 +51,9 @@ private:
 	/// </summary>
 	void UpdateTargetPos();
 
+	//ボス出現時カメラの更新処理
+	void UpdateBossAppearCamera();
+
 private:
 	//揺れ
 	float m_shakePower = 0.0f;//揺れるときの力
@@ -62,5 +68,8 @@ private:
 
 	//プレイヤーは借りてくるだけなのでweak_ptrで持っておく
 	std::weak_ptr<Player> m_pPlayer;
+
+	//ボス登場時の動画を見ている間の経過時間
+	int m_movieViewFrame = 0;
 };
 
