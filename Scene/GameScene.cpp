@@ -87,8 +87,10 @@ namespace
 
 	//ムービーの最後の位置へ1フレームで移すためのズーム速度
 	constexpr float boss_appear_zoom_speed = 1.0f;
-	//ボス死亡のズーム時に保たせる最低限の距離
-	const float boss_death_zoom_limit = 2500.0f;
+	//ステージ1のボス死亡のズーム時に保たせる最低限の距離
+	const float boss_death_zoom_limit_stage1 = 2500.0f;
+	//ステージ2のボス死亡のズーム時に保たせる最低限の距離
+	const float boss_death_zoom_limit_stage2 = 3000.0f;
 
 	//地震音のフェードアウトにかける時間
 	constexpr float boss_quake_fade_out_time = 30.0f;
@@ -556,6 +558,11 @@ void GameScene::Update()
 			case BossApearState::Start:
 				//カメラを揺らす(地震のように)
 				m_pCamera->OnShake(boss_appear_shake_power, boss_appear_shake_frame);
+				//ステージ2の場合はボスのカメラに切り替える
+				if (m_pStageConfig->GetStageNo() == 1)
+				{
+					m_pCamera->ChangeBossAppearCamera();
+				}
 				//地震音を鳴らす
 				m_pSoundManager->Play(SoundManager::SoundType::BossQuake);
 				//揺れている間WARNINGを出す
@@ -666,12 +673,25 @@ void GameScene::Update()
 		m_pPlayer->ChangeAllStateToDisabled();
 
 		//カメラをズームする
-		m_pCamera->OnZoomUp(
-			boss_zoom_speed,
-			m_pBoss,
-			boss_death_zoom_limit,
-			boss_target_offset_y
-		);
+		//ステージ1と2ではズームの限界距離が違うので分ける
+		if (m_pStageConfig->GetStageNo() == 0)
+		{
+			m_pCamera->OnZoomUp(
+				boss_zoom_speed,
+				m_pBoss,
+				boss_death_zoom_limit_stage1,
+				boss_target_offset_y
+			);
+		}
+		else
+		{
+			m_pCamera->OnZoomUp(
+				boss_zoom_speed,
+				m_pBoss,
+				boss_death_zoom_limit_stage2,
+				boss_target_offset_y
+			);
+		}
 	}
 
 	//プレイヤーが死亡したらゲームオーバーにする

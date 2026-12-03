@@ -49,6 +49,8 @@ public:
 
 	//指定のエフェクトを止める
 	void Stop(int playH);
+	//指定のエフェクトを自然に消えるように止める
+	void StopEmit(int playH);
 
 	//再生中のエフェクトを全て止める(シーンの終了時などに残さないため)
 	void StopAll();

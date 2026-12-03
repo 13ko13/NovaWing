@@ -70,6 +70,13 @@ void ModelAnimator::Play(const wchar_t* animName, bool isLoop, float animSpeed, 
 	Play(MV1GetAnimIndex(m_modelHandle, animName), isLoop, animSpeed, startFrame);
 }
 
+void ModelAnimator::Restart(const wchar_t* animName, bool isLoop, float animSpeed)
+{
+	//同じアニメーションでも再生できるように番号をリセットする
+	m_animIdx = -1;
+	Play(animName, isLoop, animSpeed);
+}
+
 void ModelAnimator::Update(float blendTime)
 {
 	//アニメーションなし状態なら処理をスキップ

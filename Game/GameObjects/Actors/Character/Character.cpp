@@ -4,8 +4,8 @@
 
 namespace
 {
-	//何フレームかけて赤くするか
-	constexpr int red_frame_max = 30;
+	//何フレームかけて赤い状態から元の状態に戻すか
+	constexpr int red_frame_max = 10;
 }
 
 Character::Character(ResourceLoader::ModelID modelID,

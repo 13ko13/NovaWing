@@ -39,7 +39,8 @@ def cleanup():
             bpy.data.objects.remove(ob, do_unlink=True)
     # "Stagger" は今は作らない動き。以前の作り直しで残ったものを消すために名前だけ残す
     names = ("Idle", "NetReady", "NetFire", "VentOpen", "VentLoop", "VentClose",
-             "RocketOpen", "RocketClose", "Death", "Stagger", "ArmatureAction", "Boss2_ArmatureAction")
+             "RocketOpen", "RocketClose", "Death", "VentFlinch_L", "VentFlinch_R",
+             "Stagger", "ArmatureAction", "Boss2_ArmatureAction")
     for a in list(bpy.data.actions):
         if a.name.split(".")[0] in names:
             bpy.data.actions.remove(a)
@@ -376,6 +377,30 @@ def lens_fn(center, rim_col, core_col):
     return fn
 
 
+def zip_tape_fn(g):
+    """ジッパーの紫の布テープ。中心線から 0.27 の所に縫い目(破線)"""
+    tc = g.node("ShaderNodeTexCoord")
+    x, y, z = g.sep(tc.outputs["Object"])
+    d = g.math("ABSOLUTE", g.math("SUBTRACT", g.math("ABSOLUTE", g.math("SUBTRACT", z, ZIP_Z)), 0.27))
+    line = g.smooth(d, 0.012, 0.024, 1.0, 0.0)
+    dash = g.smooth(g.math("FRACT", g.math("DIVIDE", x, 0.13)), 0.55, 0.62, 1.0, 0.0)
+    return g.lerp((0.3, 0.12, 0.46), (0.62, 0.45, 0.82), g.math("MULTIPLY", line, dash))
+
+
+def zip_void_fn(g):
+    """ジッパーの奥の紫の闇(発光): 渦のようなむら。中心線の近くほど明るい"""
+    tc = g.node("ShaderNodeTexCoord")
+    x, y, z = g.sep(tc.outputs["Object"])
+    nz = g.node("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 2.2
+    nz.inputs["Detail"].default_value = 4.0
+    nz.inputs["Distortion"].default_value = 3.0
+    g.set(nz.inputs["Vector"], tc.outputs["Object"])
+    c = g.lerp((0.1, 0.02, 0.24), (0.5, 0.18, 0.92), g.smooth(nz.outputs["Fac"], 0.35, 0.72))
+    near = g.smooth(g.math("ABSOLUTE", g.math("SUBTRACT", z, ZIP_Z)), 0.0, 0.3, 1.0, 0.55)
+    return g.vm("SCALE", c, scale=near)
+
+
 def build_materials():
     SURF["panels"] = build_panel_group()
     SURF["surface"] = build_surface_group(SURF["panels"])
@@ -422,6 +447,13 @@ def build_materials():
         "eye": make_mat("B2_Eye", (0.12, 0.13, 0.15), spec=0.0, emit=(0.62, 0.76, 0.86), surface=False, smooth=1.0),
         "engine": make_mat("B2_Engine", (0.15, 0.25, 0.32), spec=0.05, emit=(0.4, 0.68, 0.9), surface=False,
                            smooth=1.0),
+        # ロケットの発射口のジッパー(紫=ジッパー。黄=弱点・赤=ダメージと混ぜない。登場ムービー・扉・網と同じ色)
+        "zip_tape": make_mat("B2_ZipTape", spec=0.12, panel=0.0, wear=0.25, dirt=0.5, base_fn=zip_tape_fn, smooth=0.3),
+        "zip_metal": make_mat("B2_ZipMetal", (0.74, 0.73, 0.8), spec=0.6, panel=0.0, wear=0.3, dirt=0.3, smooth=0.62),
+        "zip_void": make_mat("B2_ZipVoid", (0.04, 0.01, 0.08), spec=0.0, surface=False, smooth=1.0,
+                             emit_fn=zip_void_fn),
+        "zip_gem": make_mat("B2_ZipGem", (0.3, 0.12, 0.5), spec=0.05, emit=(0.72, 0.4, 1.0), surface=False,
+                            smooth=1.0),
     }
 
 
@@ -600,6 +632,16 @@ HATCH_HINGE = Vector((0.0, -1.9, -3.3))
 ROCKET_X = (-1.08, -0.36, 0.36, 1.08)
 ROCKET_Z = -2.75
 
+# ロケットの発射口のジッパー(12/3、ユーザー「ロケットの発射口がそもそもジッパーになっている」。ハッチの代わり)
+# 台の正面(y = -5.3)に横向きのジッパー。RocketOpen で引き手が左端から右端へ走って開き、中は紫の闇。
+# RocketClose で引き手が戻って閉じる。目印 Muzzle_Rocket_* はジッパーの中心線の上(闇からロケットが出る)
+ZIP_XL, ZIP_XR = -2.15, 2.15   # ジッパーの左端・右端(ゲームで ±215。ボスは1.5倍なので画面では ±322)
+ZIP_Z = ROCKET_Z               # 中心線の高さ
+ZIP_Y = -5.3                   # 台の正面
+ZIP_SEG = 12                   # 上下の唇を動かすボーンの数(片側)。間は重みで補間して、なめらかに曲げる
+ZIP_HMAX = 0.5                 # 開ききったときの唇の高さ(中心線から。テープの外の縁が台の正面の上下の端に届く)
+ZIP_PITCH = 0.16               # 歯の間隔
+
 # 胴の断面(正面から見た形。下へとがる盾形)
 TORSO_PROFILE = [(0.0, 2.75), (1.1, 2.55), (3.3, 2.05), (4.3, 1.1), (4.15, -0.4), (2.9, -1.9),
                  (1.2, -2.6), (0.0, -2.75), (-1.2, -2.6), (-2.9, -1.9), (-4.15, -0.4), (-4.3, 1.1),
@@ -727,26 +769,103 @@ def build_body(P, M):
           mirror_bone=B)
     P.add(lambda bm: cyl_between(bm, (0.9, 5.4, 2.3), (1.35, 8.2, 3.7), 0.05, 6), M["dark"], B, mirror_bone=B)
 
-    # ロケットの台と4本の筒(胴の下の前)。正面から見て下がすぼまる台形
-    rack = [(-1.75, -2.0), (1.75, -2.0), (1.38, -3.25), (-1.38, -3.25)]
+    # ロケットの台(胴の下の前)。正面から見て下がすぼまる台形。正面がジッパーの発射口(build_rocket_zipper)
+    # 12/3: ハッチと4本の筒をやめ、ジッパーが大きく見えるよう台を広げた(前は ±1.75、高さ 1.25)
+    rack = [(-2.65, -1.85), (2.65, -1.85), (2.3, -3.65), (-2.3, -3.65)]
     P.add(lambda bm: ring_loft(bm, rings_y(rack, [(-5.3, 1.0, 1.0, 0.0, 0.0), (-2.0, 1.0, 1.0, 0.0, 0.0)])),
           M["dark"], B, bevel=0.06)
-    P.add(lambda bm: [cylinder(bm, (x, -4.98, ROCKET_Z), 0.3, 0.76, axis="Y", segments=12) for x in ROCKET_X],
-          M["brass"], B, bevel=0.02)
-    P.add(lambda bm: [cylinder(bm, (x, -5.37, ROCKET_Z), 0.22, 0.02, axis="Y", segments=12) for x in ROCKET_X],
-          M["scorch"], B)
-    # ロケットのハッチ(下あご): 下の板と、筒の口をふさぐ前の縁。付け根(後ろ)を軸に前が下へ開く
-    H = "RocketHatch"
-    P.add(lambda bm: plate(bm, [(-1.45, -5.6), (1.45, -5.6), (1.85, -4.6), (1.85, -1.9), (-1.85, -1.9),
-                                (-1.85, -4.6)], 0.22, (0.0, 0.0, -3.4), (1, 0, 0), (0, 1, 0)),
-          M["accent"], H, bevel=0.05)
-    P.add(lambda bm: plate(bm, [(-1.85, -2.13), (1.85, -2.13), (1.45, -3.51), (-1.45, -3.51)], 0.2,
-                           (0.0, -5.5, 0.0), (1, 0, 0), (0, 0, 1)), M["accent"], H, bevel=0.05)
-    P.add(lambda bm: plate(bm, [(-1.5, -2.42), (1.5, -2.42), (1.24, -3.32), (-1.24, -3.32)], 0.03,
-                           (0.0, -5.61, 0.0), (1, 0, 0), (0, 0, 1)), M["hazard"], H)
-    P.add(lambda bm: [box(bm, (x, -3.6, -3.55), (0.22, 3.0, 0.12)) for x in (-1.1, 0.0, 1.1)], M["dark"], H,
-          bevel=0.02)
-    P.add(lambda bm: cylinder(bm, HATCH_HINGE, 0.2, 3.3, axis="X", segments=10), M["dark"], H)
+    build_rocket_zipper(P, M)
+
+
+# ------------------------------------------------------------
+# ロケットの発射口のジッパー
+# 上下のテープと歯は、唇のボーン(Zip_T00〜/Zip_B00〜、左端から右端へ等間隔)に、x の位置で2本へ重みを分けて付ける。
+# ボーンは上下に動くだけなので、間はまっすぐ補間され、唇がなめらかに曲がる。
+# 奥の闇は、上の縁を上の唇、下の縁を下の唇、真ん中を胴に付ける(開いた分だけ広がり、閉じるとテープの後ろに隠れる)
+# ------------------------------------------------------------
+def zip_bone_x(i):
+    return ZIP_XL + (ZIP_XR - ZIP_XL) * i / (ZIP_SEG - 1)
+
+
+def zip_weights(x, row):
+    """x の位置の、唇のボーン2本への重み(row = "T" 上 / "B" 下)"""
+    f = (x - ZIP_XL) / (ZIP_XR - ZIP_XL) * (ZIP_SEG - 1)
+    f = max(0.0, min(ZIP_SEG - 1.0, f))
+    i = min(int(f), ZIP_SEG - 2)
+    w = f - i
+    return [("Zip_%s%02d" % (row, i), 1.0 - w), ("Zip_%s%02d" % (row, i + 1), w)]
+
+
+def finish_weighted(P, fn, mat, weight_fn, bevel=0.0):
+    """finish_object で作ってから、頂点ごとの重みに付け替える。weight_fn(co) -> [(ボーン, 重み), ...]"""
+    bm = bmesh.new()
+    fn(bm)
+    P.count += 1
+    ob = finish_object(P.coll, "B2p_%03d" % P.count, bm, mat, "Body", bevel=bevel)
+    ob.vertex_groups.remove(ob.vertex_groups["Body"])
+    for v in ob.data.vertices:
+        for name, w in weight_fn(v.co):
+            if w <= 0.0:
+                continue
+            vg = ob.vertex_groups.get(name) or ob.vertex_groups.new(name=name)
+            vg.add([v.index], w, "REPLACE")
+    P.list.append(ob)
+    return ob
+
+
+def strip(bm, x0, x1, z0, z1, y0, y1, nx):
+    """x 方向に nx 個に分けた箱(曲げるため)"""
+    rings = []
+    for i in range(nx + 1):
+        x = x0 + (x1 - x0) * i / nx
+        rings.append([(x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0)])
+    ring_loft(bm, rings)
+
+
+def build_rocket_zipper(P, M):
+    B, S = "Body", "Zip_Slider"
+    z0, yf = ZIP_Z, ZIP_Y
+    nx = 43  # テープと闇を曲げるための分割(0.1ごと)
+
+    def by_row(co):
+        return zip_weights(co.x, "T" if co.z > z0 else "B")
+
+    def void_weights(co):
+        if abs(co.z - z0) < 0.15:
+            return [("Body", 1.0)]
+        return by_row(co)
+
+    # 奥の闇(テープより奥、台の正面より手前)。上下の半分ずつ、薄い箱
+    def void(bm):
+        strip(bm, ZIP_XL + 0.04, ZIP_XR - 0.04, z0, z0 + 0.3, yf - 0.035, yf - 0.015, nx)
+        strip(bm, ZIP_XL + 0.04, ZIP_XR - 0.04, z0 - 0.3, z0, yf - 0.035, yf - 0.015, nx)
+    finish_weighted(P, void, M["zip_void"], void_weights)
+    # 布テープ(上下)。中心線から 0.04〜0.40
+    finish_weighted(P, lambda bm: (strip(bm, ZIP_XL, ZIP_XR, z0 + 0.04, z0 + 0.40, yf - 0.09, yf - 0.03, nx),
+                                   strip(bm, ZIP_XL, ZIP_XR, z0 - 0.40, z0 - 0.04, yf - 0.09, yf - 0.03, nx)),
+                    M["zip_tape"], by_row)
+    # 金属の歯: 上は中心線より少し下まで、下は少し上まで出て、閉じると噛み合う(上下で半ピッチずらす)
+    # 歯の先は中心線を越えるので、高さではなく上下の部品ごとに唇のボーンを決める
+    n = int((ZIP_XR - ZIP_XL) / ZIP_PITCH)
+    def teeth(bm, sign):
+        for k in range(n if sign > 0 else n - 1):
+            x = ZIP_XL + ZIP_PITCH * (k + 0.5) + (0.0 if sign > 0 else ZIP_PITCH / 2)
+            box(bm, (x, yf - 0.08, z0 + sign * 0.035), (0.11, 0.1, 0.17))
+    finish_weighted(P, lambda bm: teeth(bm, 1), M["zip_metal"], lambda co: zip_weights(co.x, "T"), bevel=0.02)
+    finish_weighted(P, lambda bm: teeth(bm, -1), M["zip_metal"], lambda co: zip_weights(co.x, "B"), bevel=0.02)
+    # 両端の止め金具(胴に固定)
+    P.add(lambda bm: [box(bm, (x, yf - 0.07, z0), (0.14, 0.14, 0.9)) for x in (ZIP_XL - 0.12, ZIP_XR + 0.12)],
+          M["zip_metal"], B, bevel=0.03)
+    # 引き手(Zip_Slider。休みの位置は左端)。本体は正面から見て台形で、広い側(開いた所の側)が左
+    sx = ZIP_XL
+    P.add(lambda bm: plate(bm, [(-0.3, -0.25), (0.26, -0.15), (0.26, 0.15), (-0.3, 0.25)], 0.2,
+                           (sx, yf - 0.2, z0), (1, 0, 0), (0, 0, 1)), M["zip_metal"], S, bevel=0.04)
+    # 光る石と、下へ垂れる持ち手(紫の溝が光る)
+    P.add(lambda bm: cylinder(bm, (sx - 0.05, yf - 0.31, z0), 0.075, 0.04, axis="Y", segments=12), M["zip_gem"], S)
+    P.add(lambda bm: plate(bm, [(-0.07, -0.1), (0.07, -0.1), (0.09, -0.62), (-0.09, -0.62)], 0.05,
+                           (sx + 0.08, yf - 0.33, z0), (1, 0, 0), (0, 0, 1)), M["zip_metal"], S, bevel=0.015)
+    P.add(lambda bm: plate(bm, [(-0.025, -0.2), (0.025, -0.2), (0.03, -0.55), (-0.03, -0.55)], 0.02,
+                           (sx + 0.08, yf - 0.365, z0), (1, 0, 0), (0, 0, 1)), M["zip_gem"], S)
 
 
 def build_arm(P, M):
@@ -1025,6 +1144,10 @@ BONES = [
     ("Weak_L", (-POD_X, 0.3, POD_Z), "Pod_L"),
     ("Weak_R", (POD_X, 0.3, POD_Z), "Pod_R"),
 ]
+# ロケットの発射口のジッパー: 上下の唇(左端から右端へ等間隔。上下に動くだけ)と引き手(左端→右端へ動く)
+BONES += [("Zip_%s%02d" % (row, i), (zip_bone_x(i), ZIP_Y - 0.06, ZIP_Z), "Body")
+          for row in ("T", "B") for i in range(ZIP_SEG)]
+BONES += [("Zip_Slider", (ZIP_XL, ZIP_Y - 0.2, ZIP_Z), "Body")]
 
 
 def build_armature(coll):
@@ -1168,6 +1291,38 @@ def merge(*ds):
     return out
 
 
+# ロケットの発射口のジッパー: 引き手が進んだ割合 p(0=閉、1=開ききる)のキー。間はなめらかにつなぐ
+ZIP_OPEN_KEYS = [(0, 0.0), (2, 0.05), (4, 0.07), (7, 0.5), (10, 0.95), (12, 1.0)]
+ZIP_CLOSE_KEYS = [(0, 1.0), (2, 0.92), (8, 0.12), (11, 0.0), (12, 0.0)]
+
+
+def interp_keys(keys, f):
+    for (f0, v0), (f1, v1) in zip(keys[:-1], keys[1:]):
+        if f0 <= f <= f1:
+            return v0 + (v1 - v0) * smooth01((f - f0) / (f1 - f0))
+    return keys[-1][1]
+
+
+def zip_lip(x, p):
+    """x の位置の唇の高さ。引き手の後ろ(左端〜引き手)だけ開き、真ん中ほど大きい。開き始めは口が小さい"""
+    if p <= 0.0:
+        return 0.0
+    xs = ZIP_XL + (ZIP_XR - ZIP_XL) * p
+    if x <= ZIP_XL or x >= xs:
+        return 0.0
+    t = (x - ZIP_XL) / (xs - ZIP_XL)
+    return ZIP_HMAX * smooth01(p / 0.45) * math.sin(math.pi * t) ** 0.75
+
+
+def zip_pose(p):
+    d = {"Zip_Slider": {"loc": ((ZIP_XR - ZIP_XL) * p, 0.0, 0.0)}}
+    for i in range(ZIP_SEG):
+        h = zip_lip(zip_bone_x(i), p)
+        d["Zip_T%02d" % i] = {"loc": (0.0, 0.0, h)}
+        d["Zip_B%02d" % i] = {"loc": (0.0, 0.0, -h)}
+    return d
+
+
 def build_attack_actions(arm_ob):
     acts = []
     # 構え 20F: 1フレーム目で大きく構える(構えは瞬時に極端に)、あとは少し震えながら保つ
@@ -1212,19 +1367,20 @@ def build_attack_actions(arm_ob):
     acts.append(build_action(arm_ob, "VentClose", 15, [
         (0, vent(VENT)), (8, vent(VENT * 0.3)), (12, vent(-2.0)), (15, vent(0)),
     ]))
-    # ロケットのハッチ(下あご): 開く 8F / 閉じる 12F(前が下へ開く)
-    acts.append(build_action(arm_ob, "RocketOpen", 8, [
-        (0, {"RocketHatch": {"rot": (0, 0, 0)}}), (5, {"RocketHatch": {"rot": (80, 0, 0)}}),
-        (8, {"RocketHatch": {"rot": (75, 0, 0)}}),
-    ]))
-    acts.append(build_action(arm_ob, "RocketClose", 12, [
-        (0, {"RocketHatch": {"rot": (75, 0, 0)}}), (9, {"RocketHatch": {"rot": (-5, 0, 0)}}),
-        (12, {"RocketHatch": {"rot": (0, 0, 0)}}),
-    ]))
+    # ロケットの発射口のジッパー: 開く 12(ゲーム24F。最初少し引っかかって、あとは一気に)/
+    # 閉じる 12(引き手が戻る)。1フレームごとにキーを打つ
+    acts.append(build_action(arm_ob, "RocketOpen", 12,
+                             [(f, zip_pose(interp_keys(ZIP_OPEN_KEYS, f))) for f in range(13)]))
+    acts.append(build_action(arm_ob, "RocketClose", 12,
+                             [(f, zip_pose(interp_keys(ZIP_CLOSE_KEYS, f))) for f in range(13)]))
     # Death だけは、モデル上の長さをゲームのF数の半分にする(ゲームの死亡待機の時間と死亡音に合わせるため)
     acts.append(build_action(arm_ob, "Death", DEATH_LEN // GAME_FRAMES_PER_UNIT,
                              [(f // GAME_FRAMES_PER_UNIT, death_pose(f))
                               for f in range(0, DEATH_LEN + 1, GAME_FRAMES_PER_UNIT)]))
+    # 放熱中に弱点へ当たったときののけぞり。当たった側のポッドが大きくはね上がる
+    for name, side in (("VentFlinch_L", -1), ("VentFlinch_R", 1)):
+        acts.append(build_action(arm_ob, name, FLINCH_LEN,
+                                 [(f, flinch_pose(f, side)) for f in range(0, FLINCH_LEN + 1)]))
     return acts
 
 
@@ -1295,6 +1451,53 @@ def death_pose(f):
         "PodArmor_R_Bottom": {"rot": (60 * hit + 35 * droop + s(13, 8.0), 0, 0)},
         # ロケットのハッチ(下あご): 開いて、ぶら下がる
         "RocketHatch": {"rot": (70 * hit + 45 * droop + s(14, 6.0), 0, 0)},
+    }
+
+
+# ------------------------------------------------------------
+# のけぞり VentFlinch_L / VentFlinch_R: 放熱中に弱点へ弾が当たったとき。ループしない
+# モデル上18、ゲームで36F。ゲームは当たるたびに最初から再生し直し、短いブレンドでつなぐ
+# 0フレーム目がいちばん大きくのけぞったポーズ。1フレーム目まで保ち、ばねのように行き過ぎてから
+# 18で放熱のループ VentLoop の0フレーム目と同じポーズに戻る
+# 当たった側のポッドがはね上がってねじれ、本体はその側が後ろへ下がるようにねじれる。左右対称にしない
+# 弱点 Weak_L/R は画面の上下左右にはほとんど動かさない。腕を大きく上げると弱点が600以上跳ねて
+# 連射の次の弾が当たり判定の半径300から外れるため。動きはポッドの向き・装甲・本体の奥へののけぞりで見せる
+# ------------------------------------------------------------
+FLINCH_LEN = 18
+
+
+def flinch_spring(f):
+    """0〜1で1、いちばんのけぞる。そのあと行き過ぎながら0に戻る。18でちょうど0"""
+    if f <= 1:
+        return 1.0
+    t = f - 1
+    v = math.exp(-t / 4.5) * math.cos(0.5 * t)
+    return v * (1.0 - smooth01((f - 13) / 5.0))
+
+
+def flinch_pose(f, side):
+    """side: -1=左のポッドに当たった、1=右のポッドに当たった"""
+    v = flinch_spring(f)
+    hit, other = ("L", "R") if side < 0 else ("R", "L")
+    # 当たった側の装甲は最初の数フレームだけ衝撃でガタガタ震える
+    rattle = 6.0 * shake(f, 20 + side) * math.exp(-f / 3.0)
+    # 腕は L が +Y、R が -Y で上がる
+    up = {"L": 1.0, "R": -1.0}
+    return {
+        # 本体: のけぞって後ろへ下がり、当たった側が後ろへねじれる
+        "Body": {"rot": (-12 * v, 0, side * 9 * v),
+                 "loc": (0, 1.2 * v, 0.1 * v)},
+        # 腕: 当たった側が少しはね上がる
+        "Arm_" + hit: {"rot": (0, up[hit] * 5 * v, 0)},
+        "Arm_" + other: {"rot": (0, up[other] * 2 * v, 0)},
+        # ポッド: 当たった側は前がはね上がってねじれる
+        "Pod_" + hit: {"rot": (-38 * v, 0, side * 12 * v)},
+        "Pod_" + other: {"rot": (-10 * v, 0, 0)},
+        # 装甲: 開いたまま、当たった側はさらに大きく開く
+        "PodArmor_%s_Top" % hit: {"rot": (-(VENT + 25 * v + rattle), 0, 0)},
+        "PodArmor_%s_Bottom" % hit: {"rot": (VENT + 25 * v - rattle, 0, 0)},
+        "PodArmor_%s_Top" % other: {"rot": (-(VENT + 8 * v), 0, 0)},
+        "PodArmor_%s_Bottom" % other: {"rot": (VENT + 8 * v, 0, 0)},
     }
 
 

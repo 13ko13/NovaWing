@@ -20,12 +20,16 @@ namespace
 	constexpr const wchar_t* vent_loop_anim_name = L"Boss2_Armature|VentLoop";
 	//放熱終了用のアニメーション名
 	constexpr const wchar_t* vent_close_anim_name = L"Boss2_Armature|VentClose";
+	//左の弱点に当たったときののけぞりのアニメーション名
+	constexpr const wchar_t* flinch_left_anim_name = L"Boss2_Armature|VentFlinch_L";
+	//右の弱点に当たったときののけぞりのアニメーション名
+	constexpr const wchar_t* flinch_right_anim_name = L"Boss2_Armature|VentFlinch_R";
 
 	//準備アニメーションの再生スピード
 	constexpr float net_ready_anim_speed = 0.5f;
 
 	//放熱をどのぐらいのフレーム行うか
-	constexpr int vent_loop_frame = 180;
+	constexpr int vent_loop_frame = 240;
 
 	//網攻撃の線の数
 	constexpr int net_line_num = 6;
@@ -438,12 +442,38 @@ void GunshipBossNetState::UpdateVentLoop()
 	//後隙中のフレーム更新
 	m_ventFrame++;
 
+	//のけぞりが終わったら放熱のアニメーションに戻す
+	if (m_isFlinching && m_animator.IsEnd())
+	{
+		m_animator.Play(vent_loop_anim_name, true);
+		m_isFlinching = false;
+	}
+
 	//後隙の時間が終了したら放熱を終了する
 	if (m_ventFrame >= vent_loop_frame)
 	{
 		m_animator.Play(vent_close_anim_name, false);
 		m_phase = NetPhase::VentClose;
+		//のけぞり中でも終わらせる
+		m_isFlinching = false;
 	}
+}
+
+void GunshipBossNetState::PlayFlinch(bool isLeft)
+{
+	//放熱中だけのけぞる
+	if (m_phase != NetPhase::VentLoop) return;
+
+	//当たった側ののけぞりを最初から再生する
+	if (isLeft)
+	{
+		m_animator.Restart(flinch_left_anim_name, false);
+	}
+	else
+	{
+		m_animator.Restart(flinch_right_anim_name, false);
+	}
+	m_isFlinching = true;
 }
 
 void GunshipBossNetState::UpdateVentClose()

@@ -122,6 +122,12 @@ void GameCamera::UpdatePosition()
 		m_pos += UpdateShake();
 	}
 
+	//ボス登場中で、揺れの残りフレームが60以下ならボスの出現用のカメラまで補間する
+	if (m_shakeFrame <= movie_view_move_frame && m_movieViewFrame > 0)
+	{
+		UpdateBossAppearCamera();
+	}
+
 	//プレイヤーとの距離を計算してライティングマネージャーに渡す
 	float cameraToPlayerDist = (playerPos - m_pos).Length();
 	LightingManager::GetInstance().SetStartDisolveDist(cameraToPlayerDist);
@@ -152,12 +158,17 @@ void GameCamera::OnZoomUp(
 	//オフセット計算
 	Vector3 offset = Vector3(0.0f, offsetY, 0.0f);
 	m_targetPos = pTargetObject.lock()->GetPos() + offset;
+
+	//ズームが始まったら動画のカメラは終了させる
+	m_movieViewFrame = 0;
 }
 
 void GameCamera::ChangeBossAppearCamera()
 {
 	//動画を見始めたことがわかるようにしたいので、経過フレームに1をいれる
 	m_movieViewFrame = 1;
+	//動画開始前の位置を覚えておく
+	m_movieViewStartPos = m_pos;
 }
 
 Vector3 GameCamera::UpdateShake()
@@ -215,8 +226,5 @@ void GameCamera::UpdateBossAppearCamera()
 	//今の位置から動画のカメラの位置を、動画の進み具合で移動するように補間
 	Vector3 viewPos = movie_start_view_pos;//カメラの目標地点
 	viewPos.z += playerPos.z + movie_start_view_offset_z;//ZだけはプレイヤーZを参照する必要がある
-	m_pos = Vector3::Lerp(m_pos, viewPos, progress);
-
-	//カメラの向きも同様に行う
-	// m_targetPos = 
+	m_pos = Vector3::Lerp(m_movieViewStartPos, viewPos, progress);
 }

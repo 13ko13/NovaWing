@@ -211,6 +211,8 @@ namespace
 	constexpr const wchar_t* boss_shutter_eff_path = L"Data/Effect/BossShutter/Shutter.efk";
 	//2ステージ目のボスの扉が閉まりきった瞬間の叩きつけ
 	constexpr const wchar_t* boss_shutter_slam_eff_path = L"Data/Effect/BossShutter/ShutterSlam.efk";
+	//2ステージ目のボスの放熱中に弱点から出る煙
+	constexpr const wchar_t* boss_vent_smoke_eff_path = L"Data/Effect/BossVentSmoke/VentSmoke.efk";
 	//ボスの無敵エフェクト
 	constexpr const wchar_t* boss_shield_effect_path = L"Data/Effect/BossShield/BossShield.efk";
 	//ヒットエフェクト(敵味方共通)
@@ -295,6 +297,8 @@ namespace
 	constexpr float boss_shutter_eff_scale = 1.0f;
 	//叩きつけも扉と同じく拡大率50で書き出し済み
 	constexpr float boss_shutter_slam_eff_scale = 1.0f;
+	//弱点の煙も拡大率50で書き出し済み
+	constexpr float boss_vent_smoke_eff_scale = 1.0f;
 	constexpr float boss_shield_eff_scale = 4.0f;
 	constexpr float hit_effect_scale = 4.0f;
 	constexpr float boss_death_eff_scale = 1.0f;

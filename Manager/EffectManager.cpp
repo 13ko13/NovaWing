@@ -52,7 +52,7 @@ void EffectManager::SetRotation(int playH, const Vector3& rotation)
 
 void EffectManager::SetRotationAxis(int playH, const Vector3& axis, float angle)
 {
-	//DxLibのラッパーに軸と角度で回す関数がないのでEffekseerのマネージャーを直接呼ぶ
+	//DxLibの関数に軸と角度で回すものがないのでEffekseerのマネージャーを直接呼ぶ
 	GetEffekseer3DManager()->SetRotation(
 		playH, Effekseer::Vector3D(axis.x, axis.y, axis.z), angle);
 }
@@ -81,6 +81,12 @@ bool EffectManager::IsPlaying(int playH) const
 void EffectManager::Stop(int playH)
 {
 	StopEffekseer3DEffect(playH);
+}
+
+void EffectManager::StopEmit(int playH)
+{
+	//DxLibの関数にないのでEffekseerのマネージャーを直接呼ぶ
+	GetEffekseer3DManager()->StopRoot(playH);
 }
 
 void EffectManager::StopAll()

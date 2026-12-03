@@ -188,6 +188,7 @@ public:
 		BossNetStreak,//2ステージ目のボスの網の発射口から線の先端へ伸びる光の筋
 		BossShutter,//2ステージ目のボスの扉
 		BossShutterSlam,//2ステージ目のボスの扉が閉まりきった瞬間の叩きつけ
+		BossVentSmoke,//2ステージ目のボスの放熱中に弱点から出る煙
 		BossShield,//ボスのシールドエフェクト
 		HitEffect,//被弾時エフェクト(敵味方共通)
 		BossDeath,//ボスの死亡エフェクト

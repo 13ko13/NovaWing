@@ -31,6 +31,8 @@ namespace
 
 	//アニメーションのブレンドの速さ
 	constexpr float anim_blend_frame = 16.0f;
+	//のけぞりに切り替えるときのブレンドの速さ
+	constexpr float flinch_blend_frame = 3.0f;
 
 	//ボスの大きさ
 	constexpr float boss_scale = 1.5f;
@@ -76,6 +78,13 @@ GunshipBoss::GunshipBoss(GunshipBossData& data) :
 
 GunshipBoss::~GunshipBoss()
 {
+	//弱点の煙を残さない
+	std::shared_ptr<EffectManager> pEffectManager = m_pEffectManager.lock();
+	if (pEffectManager != nullptr && m_ventSmokeHandleLeft >= 0)
+	{
+		pEffectManager->Stop(m_ventSmokeHandleLeft);
+		pEffectManager->Stop(m_ventSmokeHandleRight);
+	}
 }
 
 void GunshipBoss::OnInit()
@@ -184,8 +193,14 @@ void GunshipBoss::Update()
 	//ダメージを受けたら赤くするエフェクトを更新
 	UpdateDamageEffColor();
 
+	//のけぞり中はすぐ切り替わるように短くブレンドする
+	float blendFrame = anim_blend_frame;
+	if (!m_isDying && IsFlinching())
+	{
+		blendFrame = flinch_blend_frame;
+	}
 	//アニメーターを更新させる
-	m_pAnimator->Update(anim_blend_frame);
+	m_pAnimator->Update(blendFrame);
 
 	Vector3 weakBonePosL;
 	Vector3 weakBonePosR;
@@ -196,6 +211,9 @@ void GunshipBoss::Update()
 	m_pWeakSphereRight->Update(weakBonePosR, weak_sphere_radius);
 	//胴体のカプセルの更新
 	UpdateBodyCapsule();
+
+	//弱点の煙の更新
+	UpdateVentSmoke(weakBonePosL, weakBonePosR);
 }
 
 std::vector<ICollider*> GunshipBoss::GetColliders()
@@ -231,6 +249,8 @@ void GunshipBoss::TakeBulletDamage(const BulletBase& bullet, bool isPodHit)
 	if (isPodHit && IsWeakOpen())
 	{
 		damageRate = weak_open_damage_rate;
+		//当たった側の弱点でのけぞる
+		PlayFlinch(bullet);
 	}
 	//それ以外で、ダメージが減らされる弾なら倍率を下げる
 	else if (bullet.IsDamageReduced())
@@ -250,6 +270,63 @@ void GunshipBoss::TakeBulletDamage(const BulletBase& bullet, bool isPodHit)
 	//与えた分を引いて、小数部分は次に持ち越す
 	m_storedDamage -= static_cast<float>(damage);
 	TakeDamage(damage);
+}
+
+bool GunshipBoss::IsFlinching() const
+{
+	std::shared_ptr<GunshipBossNetState> netState =
+		std::dynamic_pointer_cast<GunshipBossNetState>(m_pState);
+
+	//網攻撃中で、のけぞっていたらtrueを返す
+	return netState != nullptr && netState->IsFlinching();
+}
+
+void GunshipBoss::PlayFlinch(const BulletBase& bullet)
+{
+	std::shared_ptr<GunshipBossNetState> netState =
+		std::dynamic_pointer_cast<GunshipBossNetState>(m_pState);
+	if (netState == nullptr) return;
+
+	//弾から左右の弱点までの距離
+	Vector3 bulletPos = bullet.GetPos();
+	float distLeft = (m_pWeakSphereLeft->GetPos() - bulletPos).Length();
+	float distRight = (m_pWeakSphereRight->GetPos() - bulletPos).Length();
+
+	//近い方の弱点でのけぞらせる
+	netState->PlayFlinch(distLeft <= distRight);
+}
+
+void GunshipBoss::UpdateVentSmoke(const Vector3& weakPosLeft, const Vector3& weakPosRight)
+{
+	std::shared_ptr<EffectManager> pEffectManager = m_pEffectManager.lock();
+	if (pEffectManager == nullptr) return;
+
+	//死亡中ではなく、弱点が出ている間だけ煙を出す
+	bool isVentOpen = IsWeakOpen() && !m_isDying;
+
+	//弱点が出たら煙を出し始める
+	if (isVentOpen && !m_isVentSmoke)
+	{
+		m_ventSmokeHandleLeft = pEffectManager->Play(
+			ResourceLoader::EffectID::BossVentSmoke, weakPosLeft);
+		m_ventSmokeHandleRight = pEffectManager->Play(
+			ResourceLoader::EffectID::BossVentSmoke, weakPosRight);
+		m_isVentSmoke = true;
+	}
+	//弱点が閉じたら、出ている煙は自然に消えるように止める
+	if (!isVentOpen && m_isVentSmoke)
+	{
+		pEffectManager->StopEmit(m_ventSmokeHandleLeft);
+		pEffectManager->StopEmit(m_ventSmokeHandleRight);
+		m_isVentSmoke = false;
+	}
+
+	//まだ煙を出したことがなければ位置を合わせない
+	if (m_ventSmokeHandleLeft < 0) return;
+
+	//消えるまで煙を弱点の位置に合わせる
+	pEffectManager->SetPos(m_ventSmokeHandleLeft, weakPosLeft);
+	pEffectManager->SetPos(m_ventSmokeHandleRight, weakPosRight);
 }
 
 bool GunshipBoss::CanLockOn() const
@@ -299,7 +376,7 @@ void GunshipBoss::TakeDamage(int damage)
 	//被弾音を鳴らす
 	m_pSoundManager.lock()->Play(SoundManager::SoundType::BossDamage);
 
-	//ダメージを受けたので赤くするエフェクトを出し始める
+	//弱点に当たった時のみ赤くするエフェクトを出し始める
 	StartDamageEffect();
 
 	// HP0以下になったら死亡処理を行う

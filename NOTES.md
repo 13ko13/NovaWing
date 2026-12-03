@@ -3379,3 +3379,80 @@
 - **網(ユーザー決定)**: 開く時間を40Fに。ユーザーが`laser_extend_frame`を40に変更。エフェクトは[make_efkproj.ps1](Data/Effect/BossNet/tools/make_efkproj.ps1)の`$zipOpenFrames`=40(**`laser_extend_frame`を変えるときはここも合わせて作り直す**)、かけらを8組→12組にして`NetLaser`を書き出し直した。予告(伸びる20F)は変えていない。
 - **死亡アニメーション(ユーザー「アニメーション側の再生速度を変えれば、コードを変えなくていい」)**: [build_boss2.py](Tools/Boss2Model/build_boss2.py)の`Death`をモデル上150(同じ動きを倍の速さ、`GAME_FRAMES_PER_UNIT`)にして、家のBlender 5.3で作り直した。`Data/Model/Boss2.mv1`と`Boss2.fbm/`の6枚を差し替え(UVが変わるので画像も焼き直し)。コードは変更なし。DxLibで確認: `Death`=150、他のアニメ・骨・面の数は同じ、新旧を同じ時点で描くと見た目が同じ。
 - [BOSS2_SPEC.md](BOSS2_SPEC.md)の「速さ1.0でゲームのF数と同じ」という誤りを直した。`Death`以外のアニメはゲームで2倍の長さのまま(今の手触りで調整済みなので変えていない)。
+### 2026-12-03 ノートを見て(学校のPC)
+- 家のコミット`5123c49`(12/3 3:48。ムービー第2版、網のジッパー化と開く40F、`Death`の長さ、被弾で赤く、死亡音、カメラの書き直しの途中、コスト表)を早送りで取り込んだ。未コミットの変更なし。
+- カメラの書き直しの途中: [GameCamera.cpp:157-161](Game/GameObjects/Camera/GameCamera.cpp#L157-L161)の`ChangeBossAppearCamera`と[205-222](Game/GameObjects/Camera/GameCamera.cpp#L205-L222)の`UpdateBossAppearCamera`はあるが、まだどこからも呼ばれていない。向き(`m_targetPos`)は未着手。
+- コスト表(家で12/2夜に保存した値): アルファ残48h(S 26・A 2・B 15.5・C 4.5)、ベータ残46h、全体の残り95h。12/31まで28日で約3.4h/日、今の平均2.03h/日。
+- カレンダーは変更なし: アルファは今日12/3まで、ベータ12/4〜12/23、マスター12/24〜12/30、提出12/31、1月はポートフォリオ。
+- ゲームで未確認: 網の開く40F・かけら12組、`Death`(150)が死亡待機330Fの中で全部再生されて90Fのはねと死亡音がそろうか。
+- **ジッパー化の進み具合(ファイルで確認)**: 済み=登場ムービー(第2版)・網(`NetWarning`/`NetLaser`、[make_efkproj.ps1:199](Data/Effect/BossNet/tools/make_efkproj.ps1#L199)の`$zipOpenFrames`=40と[GunshipBossNetState.cpp:50](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossNetState.cpp#L50)の`laser_extend_frame`=40がそろっている、かけら12組)。未着手=扉(`Data/Effect/BossShutter/`は12/2午前の緑の扉と叩きつけのまま)・ロケット(`GunshipBossRocketState`はハッチのまま)・死亡のエフェクト・モデルの飾り(`build_boss2.py`の変更は`Death`の長さだけ)。手を付けかけたファイルもない。
+### 2026-12-03 ボス登場カメラの再開(ノート確認、コードは未変更)
+- ユーザー「ボスのカメラをやっていく」。コスト表41行(2ステージ目の登場演出、見積2h・S・アルファ)に当たる。アルファは今日12/3まで。
+- 今のコードで気づいた点(ユーザーの途中のコード、まだどこからも呼ばれていない):
+  1. 呼ぶ所がない: [UpdatePosition](Game/GameObjects/Camera/GameCamera.cpp#L76-L128)に分岐がなく、[ChangeBossAppearCamera](Game/GameObjects/Camera/GameCamera.cpp#L157-L161)もGameSceneから呼ばれていない。GameSceneは揺れの残りフレームを知る手段がない(「揺れの最後の60F」で始めるなら、カメラから残りを返すかGameSceneで数えるかを決める)。
+  2. **揺れが終わらなくなるおそれ**: 揺れの数え下げ([UpdateShake](Game/GameObjects/Camera/GameCamera.cpp#L163-L183))は追従の分岐の中([GameCamera.cpp:122](Game/GameObjects/Camera/GameCamera.cpp#L122))でしか呼ばれない。ボス登場の分岐で呼ばないと`IsShake()`がtrueのままになり、[GameScene.cpp:569](Scene/GameScene.cpp#L569)のWARNINGが終わらずムービーが始まらない。
+  3. [UpdateBossAppearCamera](Game/GameObjects/Camera/GameCamera.cpp#L205-L222)は毎フレーム動いた`m_pos`から割合`progress`で補間しているので、60Fではなく約20Fでほぼ着く(10Fで約6割、20Fで約98%)。`progress`は60Fを超えると1より大きくなり、`Vector3::Lerp`は上限をかけないので行き過ぎる。
+  4. 向き: 追従カメラの注視点はもともと`m_pos`の真っすぐ+Z([GameCamera.cpp:200](Game/GameObjects/Camera/GameCamera.cpp#L200))なので、ムービー最初のコマ(水平に+Z)と向きは同じ。ボス登場の分岐でも同じ形で注視点を更新すれば足りる見込み。
+     - 12/2の予定(とコードのコメント[GameCamera.cpp:220-221](Game/GameObjects/Camera/GameCamera.cpp#L220-L221))では向きも補間するはずだった。ムービー最初のコマの注視点は[build_movie.py:174-175](Tools/Boss2Model/movie/build_movie.py#L174-L175)で(0,600,0)→(0,600,裂け目のz)=水平に+Zと確認。始めと終わりの向きが同じなので、補間しても見た目は変わらない(カメラが350上がっても、注視点は38000先なので傾きは約0.5°)。ただし、コメントアウトしてある「プレイヤーの向きを見る」注視点([GameCamera.cpp:195-197](Game/GameObjects/Camera/GameCamera.cpp#L195-L197))に戻すなら、始めの向きが変わるので補間が要る。どちらにするかはユーザーが決める。
+- (12/3)向きは補間しない(始めと終わりが同じ)。注視点の点だけ毎フレーム「カメラ位置から真っすぐ+Z」に置き直す。
+- (12/3)「いつ始めるか」は①に決定: GameSceneの`Start`で`OnShake`の隣から`ChangeBossAppearCamera`を1回呼び([GameScene.cpp:559-560](Scene/GameScene.cpp#L559-L560)、ユーザー実装済み)、カメラが揺れの残り60F以下で動き始める。60Fにした理由: 揺れの最初から動くと、WARNINGのほぼ3秒間、自機が画面の外のまま操作できてしまうため。
+- (12/3)ユーザーが`UpdatePosition`の最後(追従の後ろ)に「揺れの残り60以下かつボス登場中なら`UpdateBossAppearCamera`」を書いた([GameCamera.cpp:129-133](Game/GameObjects/Camera/GameCamera.cpp#L129-L133))。
+- (12/3)ユーザーが続きを実装: ズームが始まったら経過フレームを0に戻す([OnZoomUp](Game/GameObjects/Camera/GameCamera.cpp#L162-L163))、始点`m_movieViewStartPos`を[ChangeBossAppearCamera](Game/GameObjects/Camera/GameCamera.cpp#L166-L172)で覚えて`Lerp`の始点に、2ステージ目だけ呼ぶ([GameScene.cpp:559-563](Scene/GameScene.cpp#L559-L563))。フェードはなしに決定(ユーザー「やらなくてもいい感じ」)。ユーザー「完成した」。
+  - **Claudeが見つけた点**: ①`GetStageNo() == 2`は成り立たない(ステージ番号は0から、2ステージ目=1、[StageConfig.cpp:37](Constants/StageConfig.cpp#L37))→ボス登場カメラが一度も動いていない ②始点を揺れの最初(動き始める120F前)に覚えているので、動き始めた瞬間にカメラが約2000後ろへ跳ぶはず(自機は普段18/Fで進む、[MovingState.cpp:11](Game/GameObjects/Actors/Character/Player/Movement/MovingState.cpp#L11)) ③始点を固定したので、割合が1を超えても位置は壊れない(行き過ぎはムービーの裏で、ズームで戻る)→「上限がないと止まる」は始点固定で解消。
+  - (12/3)①はユーザーが`== 1`に修正、ボス登場カメラが動いた。②はユーザー「普通にいい感じ」→直さない(動き始めに一度後ろへ下がり、自機を追い越して前へ出る動きとして見えている。気になったら始点を覚えるタイミングを動き始めのフレームに)。
+  - (12/3)ユーザーの了承でコスト表の41行(2ステージ目の登場演出)を完了にした(作業はClaude)。実コスト2(ユーザー)。アルファ残46h、全体の残り93h。
+- (12/3)**進め方の再確認(ユーザー)**: 12/2に決めたとおり、Claudeは大まかなやり方だけ伝え、詳しくはユーザーが聞いたときだけ。この会話でClaudeが細かく教えすぎていたため言い直された。
+- (12/3)「動画を追従カメラの構図から始めればカメラを変えなくてよいのでは」という案(ユーザー)を検討したが、ユーザー「なかったことに」→今の計画のまま。追従カメラは自機の位置で毎回構図が変わるので、動画とぴったり合わせるにはカメラを決まった構図へ動かす必要がある。
+### 2026-12-03 扉の攻撃をジッパー化(Claude、ユーザー依頼「ここではジッパー化をやってください」。C++の変更なし、**ゲームで未確認**)
+- **形(Claudeが決めた)**: 開いている扉 = 上下の縁に歯が内側を向いた、開いたジッパー。左右の端(縦の歯の列の真ん中)に引き手が止まっている。震える → 引き手が引っかかりながらガタつき(前へ少し出る)、紫がかった白の火花、枠の内側の光が緑からオレンジへ(前の版と同じ出し分け)。閉まる → 左右の引き手が真ん中へ走り、通った後ろは閉じたジッパーの壁(紫の布・縫い目・真ん中に横に噛み合った銀の歯、継ぎ目の縁がオレンジに光る)。閉まりきると引き手が真ん中で向かい合って止まり、ガタつきと火花も止まる。
+  - **当たり判定と同じ形**: 判定は左右の縁から真ん中へ伸びる板なので、引き手の列の歯の先 = 板の先にした。コードの渡す値(幅・高さ・閉じ具合・震える強さ、SetColorのアルファ)と`Shutter`/`ShutterSlam`の名前は前と同じなので、**C++はそのまま**。
+  - 閉じた壁は引き伸ばすと歯がつぶれるので、幅200の1枚を9枚並べ、閉じ具合で縁から順に出す(最後の1枚だけ途中まで)。1つの式を9枚で共有するため、各1枚の大きさXの値に「何枚目か」を入れて`@P.x`で読んでいる([make_efkproj.ps1:97](Data/Effect/BossShutter/tools/make_efkproj.ps1#L97)・[106](Data/Effect/BossShutter/tools/make_efkproj.ps1#L106))。
+  - ゲームでは閉まった後も震える強さ(In3)が1のまま残るので、閉まりきったらガタつきと火花を止める`$Open`を入れた([make_efkproj.ps1:88](Data/Effect/BossShutter/tools/make_efkproj.ps1#L88))。前の電子シャッター版は閉まった後も板が震え、火花が出続けていた。
+- **叩きつけ(ShutterSlam)**: 第2版(ユーザー「いい感じ」)の星形の閃光・光の輪・暗い輪・破片・火花はそのまま。板のスラットの白熱 → 壁全体の白熱([make_slam_efkproj.ps1:103](Data/Effect/BossShutter/tools/make_slam_efkproj.ps1#L103))、真ん中の縦の閃光と暗い帯 → 継ぎ目に沿った横の閃光と暗い帯、外へ走る縦の光 → 継ぎ目に沿って外へ走る光+継ぎ目に残るオレンジの光([104行](Data/Effect/BossShutter/tools/make_slam_efkproj.ps1#L104))。火花は紫がかった白。
+- **ファイル**: 新規[gen_zipdoor_tex.ps1](Data/Effect/BossShutter/tools/gen_zipdoor_tex.ps1)(`Texture/ZD_*.png`7枚)、[make_efkproj.ps1](Data/Effect/BossShutter/tools/make_efkproj.ps1)と[make_slam_efkproj.ps1](Data/Effect/BossShutter/tools/make_slam_efkproj.ps1)を書き直し、[gen_shutter_tex.ps1](Data/Effect/BossShutter/tools/gen_shutter_tex.ps1)から使わなくなった枠・板(`SH_Frame`/`SH_FrameDark`/`SH_Slats`)を消してpngも削除。`Shutter.efkefc/.efk`と`ShutterSlam.efkefc/.efk`を書き出し直した。作り直し: スクリプトで`_gen.efkproj` → `Tools/EffekseerEq/out/efkeq.exe <bin> <絶対パス>_gen.efkproj convert <絶対パス>.efkefc`(**出力は絶対パスで渡す**。相対だとEffekseerのbinの下に書こうとして失敗する) → `_gen.efkproj`を消す。
+- 前の電子シャッター版はスクラッチパッドの`zip_door/backup_1203/`とgitの履歴(`5123c49`)。確認画像はスクラッチパッドの`zip_door/review_zipdoor_v2.png`(ゲームのカメラに近い構図: 視野角90°、自機の530後ろ、カメラは扉の中心より310低い)。
+- **ゲームで見る所**: 震えている間に端の引き手と火花が見えるか/閉まる8Fで「左右から閉まる」と分かるか/真ん中を抜けたとき引き手や火花が自機を隠さないか/叩きつけの横の閃光がまぶしすぎないか/Debugで重くないか(壁18枚×2重ね+光)。
+- 気づいた点(未対応): 叩きつけの破片`Debris`は速さZがマイナス=ゲームでは扉の奥へ飛ぶ(コメントの「プレイヤーの方へ」と逆)。第2版の見た目でOKをもらっているのでそのまま。`tools/review/`に前の版の確認画像がgitに入っている。
+- 残りのジッパー化: ロケット・死亡のエフェクト・モデルの飾り。コスト表にはまだない。
+- **(12/3)第3版: 描き直し(ユーザー「なんかおもちゃっぽく見える」→ Claudeの見立て4つを聞いて「2Dのまま描き直す」「縁から紫の闇がにじむ」を選んだ)**。見立て: ①平らな塗りと太い黒い縁取り(シール・アイコンのよう) ②歯が丸い粒で間隔も広い(ビーズ) ③雨の街の3Dの光・ムービーの金属とタッチが合わない(桜井『タッチを合わせる』『素材を描かず、光を描く』) ④開いた中がただの空で、ムービーの裂け目の闇がない。3Dで撮り直す案(Blenderでムービーの部品を撮る)は選ばれなかった。
+  - 素材([gen_zipdoor_tex.ps1](Data/Effect/BossShutter/tools/gen_zipdoor_tex.ps1)): 歯は頭の広い金属の歯(左右に金属の光、根元はテープの影、先は面取りの影、頭にくぼみ、テープに影を落とす)を間隔72で詰めた。縁取りは細く。テープは落ち着いた紫に綾織りの目とむら、縫い糸に影。引き手は面取りした金属と光る石、紫の溝の持ち手。枠の素材は2048x1136に上げた。
+  - 開いている所: 歯の内側から紫の闇(`ZD_Void`。歯の際は黒に近い紫、薄くなる所ほど鮮やかな紫、約100で薄れて真ん中は抜ける)と、闇の中の紫の放電(`ZD_WispTop/Bottom`、4コマから1つ、12Fごとに出て約30Fで入れ替わる)。引き手の列の右にも同じ闇。開いている間の歯の先の線は**緑→紫**(震えるとオレンジになるのは同じ。12/2の「開いている間は緑」は、この選択で紫に変わった)。
+  - [make_efkproj.ps1](Data/Effect/BossShutter/tools/make_efkproj.ps1): ノードに `Void`・`WispTop`/`WispBottom`(寿命1Fではなく出し続ける)・`LineCool`/`LineHot` を足し、`GlowGreen`/`GlowHot` と `ZD_FrameGlow.png` をやめた。引き手の列は歯の先が中心(`ColumnLoc` = 引き手の先そのまま)。C++はそのまま。
+  - 比較画像はスクラッチパッドの`zip_door/compare_v2_v3.png`。第2版のスクリプトは`zip_door/tools_v2/`。**ゲームで未確認**。素材が重くなった(枠0.8MB、列0.6MB。細かいむらを1ピクセルずつ入れているため)。
+  - エディタは素材を名前で覚えるので、同じ名前で作り直した素材を見るときは別のフォルダにコピーして開く(またはエディタを開き直す)。
+  - (12/3)第3版はユーザー「いい感じ」でOK。
+### 2026-12-03 ロケットの発射口をジッパーに(途中。モデルの作り直しは別の会話の作業が終わってから)
+- **行き違い**: Claudeは最初、発射口の前に出るエフェクト(横向きのジッパーの裂け目が開き、ロケットが出るたびに紫の輪)を作った。ユーザー「ロケットの発射口がそもそもジッパーになっている、が理想。エフェクトではなくモデル自体のアニメーションの予定だった」→エフェクトは使わない(スクラッチパッドの`rocket_zip/unused_effect/`へ移した。Data/には残していない)。
+- **やること(モデルだけ。C++は変えない)**: [build_boss2.py](Tools/Boss2Model/build_boss2.py)で、ハッチと4本の筒をやめ、台の正面(ジッパーが大きく見えるよう ±1.75→±2.65 に広げる)に横向きのジッパーを付ける。上下の布テープと金属の歯は、唇のボーン`Zip_T00〜11`/`Zip_B00〜11`(上下に動くだけ)に x の位置で2本へ重みを分けて付け、なめらかに曲げる。奥の紫の闇(発光)は上下の縁を唇のボーンに付けて、開いた分だけ広がる。引き手は`Zip_Slider`(左端→右端)。`RocketOpen`(モデル12=ゲーム24F。最初少し引っかかって一気に)で開き、`RocketClose`(12=24F)で引き手が戻って閉じる。アニメーションの名前と`Muzzle_Rocket_0〜3`(中心線の上)は同じなので、[GunshipBossRocketState.cpp](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossRocketState.cpp)はそのまま(開くのが16F→24Fになるだけ)。`RocketHatch`のボーンは`Death`が使うので残す(形はなくなる)。
+- **止めた理由**: 同じ時間に別の会話が同じ`build_boss2.py`にのけぞり(`VentFlinch_L/R`)を足していて、15:20に焼き直していた(`Boss2.mv1`はまだ変換前)。作りかけのジッパーが入ったままだと向こうの作り直しが落ちるので、こちらの変更は戻した(ファイルには向こうの変更だけ)。作りかけはスクラッチパッドの`rocket_zip/build_boss2_with_zipper_wip.py`(形・重み・定数まで。マテリアル`zip_tape/zip_metal/zip_void/zip_gem`、`BONES`への追加、`RocketOpen/Close`の作り直し、`render_preview.py`の確認用ショットはまだ)。
+- **次**: のけぞりのモデル作業が終わって(`.mv1`まで変換して)から、ジッパーを足して作り直す。
+- **(12/3 15:27)作り直した(Claude、ユーザー「はい」= のけぞりの`.mv1`変換が15:23に済んだのを確認してから)**。のけぞり(`VentFlinch_L/R`)も入ったまま。
+  - [build_boss2.py](Tools/Boss2Model/build_boss2.py): 定数`ZIP_*`、台を広げて`build_rocket_zipper`(布テープ・上下別の歯・奥の闇は重み付き、止め金具・引き手・光る石・持ち手)、マテリアル`B2_ZipTape`(紫、縫い目の破線)/`B2_ZipMetal`/`B2_ZipVoid`(発光、渦のようなむら)/`B2_ZipGem`、`BONES`に`Zip_T00〜11`/`Zip_B00〜11`/`Zip_Slider`、`RocketOpen`/`RocketClose`を`zip_pose`(引き手の割合`p`のキー`ZIP_OPEN_KEYS`/`ZIP_CLOSE_KEYS`、唇の形`zip_lip`)で作り直し。ハッチの形と4本の筒は消した。
+  - [render_preview.py](Tools/Boss2Model/render_preview.py): `"act:アニメーション名:フレーム"`でアニメーションの途中を撮れるようにし、ハッチのショットをジッパーの5枚に差し替えた。
+  - Blender 5.2 を`-b`で build→bake(`Data/Model/Boss2.fbm`へ直接)→export→`.blend`保存(約18秒、OPTIX)、`make_all.ps1`で`Data/Model/Boss2.mv1`。DxLib(mv1check)で確認: フレーム46・三角形15178・アニメ11本(`RocketOpen`=12)、`Muzzle_Rocket_0〜3`の位置は前と同じ、`RocketOpen`の12で唇が開くのも見えた。[BOSS2_SPEC.md](BOSS2_SPEC.md)も直した。
+  - 確認画像(スクラッチパッド): `rocket_zip/shots/zip_sheet.png`(閉/開きかけ/開ききる/閉じかけ)・`game_zoom_zip.png`・`dx_open.png`。前のモデル・画像・.blendは`rocket_zip/backup/`。
+  - **C++は変えていない**。ゲームでは発射口が開くまでが16F→24Fになる。**ゲームで未確認**(見る所: 開く・閉じる動き、ロケットが闇の中から出て見えるか、遠くでジッパーと分かるか、死亡時に変な所がないか)。
+  - 作り直し用のランナーはスクラッチパッドの`rocket_zip/boss2_run.py`(`blender -b Boss2.blend --python boss2_run.py -- full|preview <TEX_DIR> <OUT_DIR> <ショットをカンマ区切り>`。元は学校のPCの前の会話のもの。PowerShellから渡すと`"`が消えるのでJSONではなくカンマ区切りにした)。
+### 2026-12-03 弱点の煙・放熱中ののけぞり・放熱を1秒延長・跳ね返したロケット+5(Claude、ユーザー依頼「コードも全部」「一気に作って最後に報告」。Debugビルド成功、**ゲームで未確認**)
+- **ユーザーの指示**: 煙の色は「背景とのかみ合いで見やすい色」→Claudeが選んだ。のけぞりは「どの弾でも。のけぞっている間も最初からやり直していい(気持ちよさそう)」。ついでに放熱を1秒延ばす、跳ね返したロケットのダメージを5増やす。
+- **数値**: 放熱 [vent_loop_frame](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossNetState.cpp#L32) 180→240、跳ね返したロケット [reflect_attack_power](Game/GameObjects/Bullet/RocketBullet.cpp#L15) 50→55(放熱中のポッドに当たると2倍で110)。
+- **のけぞりのアニメーション**: [build_boss2.py](Tools/Boss2Model/build_boss2.py)に`VentFlinch_L`/`_R`(モデル18=ゲーム36F)。0Fがいちばんのけぞったポーズで1Fまで保ち、ばねのように行き過ぎて18でVentLoopの0Fに戻る。当たった側のポッドの前がはね上がってねじれ、装甲がさらに開き、本体は奥へのけぞってその側が後ろへねじれる(左右対称にしない)。
+  - 最初は腕も大きく上げたが、弱点が約660上に跳ねて当たり判定(半径300)から外れ、連射の次の弾が外れるので、腕は小さくした。今は画面の上下左右に約120、奥へ約600(弾の向きなので外れない)。
+  - 別の会話(ロケットのジッパー)も同じスクリプトを編集中だった。お互いEditで入れて、両方残っている(向こうが15:27に作り直したモデルにも`VentFlinch`2本が入っている)。
+- **煙のエフェクト**: `Data/Effect/BossVentSmoke/`(`VentSmoke.efkefc`/`.efk`、`Texture/VS_Smoke.png`・`VS_Glow.png`・`VS_Ember.png`)。原点は弱点のボーン、+Yが上、回さない。3層: 煙(Blend。ポッドと同じくらいの大きさで出て2.5倍に広がり、明るい茶色→暗い灰色。灰色の空の前で見えるように暗く)/熱気(Add。根元で黄色く光る。暗い本体の前でも見える)/火の粉(Add、少し)。1つで粒は約50。出す所は開いた上の装甲の陰にならないよう、ポッドの中心より少し手前。
+  - Effekseerのエディタは別の会話が使っていたので、スクリプトで`.efkproj`を作り`Tools/EffekseerEq`の`convert`で`.efkefc`と`.efk`(倍率50)にした。作り方のスクリプトと確認用のプログラムはスクラッチパッドの`vent_smoke/`(`tools/make_vent_smoke.ps1`・`gen_vent_smoke_tex.ps1`、`preview/preview.cpp`=ボスのモデルと煙をゲームと同じカメラで撮る)。確認画像は`vent_smoke/compare_v2_v3.png`。
+- **コード**:
+  - [ModelAnimator::Restart](Utility/ModelAnimator.cpp#L73): 同じアニメーションでも最初から再生し直す(Playは同じアニメーションなら何もしないため)。
+  - [EffectManager::StopEmit](Manager/EffectManager.cpp#L86): EffekseerのStopRoot。新しく出すのをやめ、出ているものは消えるまで残す。
+  - [GunshipBossNetState::PlayFlinch](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossNetState.cpp#L462): 放熱中だけ、当たった側ののけぞりを`Restart`。[UpdateVentLoop](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossNetState.cpp#L440)でのけぞりが終わったらVentLoopに戻す。放熱の時間は数え続ける。
+  - [GunshipBoss](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp): [TakeBulletDamage](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L253)で放熱中のポッドに当たったら[PlayFlinch](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L284)(弾に近いほうの弱点)。のけぞり中はブレンドを16F→3F([GunshipBoss.cpp:197](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L197)、定数`flinch_blend_frame`)。[UpdateVentSmoke](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L299): 弱点が出たら左右に再生、閉じるか死亡したら`StopEmit`、消えるまで毎フレーム弱点の位置に合わせる。デストラクタで止める。
+  - 登録: [ResourceLoader.h:191](Manager/ResourceLoader.h#L191)、[ResourceLoader.cpp:277](Manager/ResourceLoader.cpp#L277)・[587](Manager/ResourceLoader.cpp#L587)、[ResourceConstants.h:215](Constants/ResourceConstants.h#L215)・[301](Constants/ResourceConstants.h#L301)。
+- [BOSS2_SPEC.md](BOSS2_SPEC.md)の4-2・4-3・5-5・8を直した。
+- **ゲームで見る所**: 放熱中に煙が見えるか・弱点が隠れないか/連射でのけぞり続けて気持ちいいか、のけぞりで弾が外れないか/閉じたときに煙が自然に消えるか/死亡したときに煙が止まるか/Debugで重くならないか。
+- コスト表: 106行(弱点の煙、ベータ1h)は未更新。のけぞり・放熱の延長・ロケットのダメージは表にない(足すかはユーザーに聞く)。
+### 2026-12-03 弱点の煙でDebugビルドがassertで止まった → 直した(Claudeのミス)
+- **症状(ユーザー)**: 2ステージ目のボスの放熱中に「Assertion failed! … Effekseer.Easing.h Line: 356 Expression: 0」。
+- **原因**: 煙の`.efkproj`を手で書いたとき、大きさのイージングの種類に、Effekseerに無い番号`9`を入れていた。番号は飛び飛び(1=直線、10〜12・20〜22…)で、無い番号はDebugのEffekseerの中で`assert(0)`になる。確認用のプログラムはReleaseで作っていたので止まらず、見落とした。Releaseでは大きさが変わらないまま動いていた。
+- **直したこと**: 3つの層とも`11`(だんだんゆっくり)にした。そのままだと煙が本当に2.5倍まで広がって茶色い塊に見えたので、広がりを約1.4倍(終わりの大きさ17〜21)にして、前の見た目に近づけた。`Data/Effect/BossVentSmoke/VentSmoke.efkefc`と`.efk`を差し替え(テクスチャ・C++は変更なし)。
+- **確認**: 確認用のプログラムをDebugのEffekseer(_dのlib)でもビルドし、前の版はゲームと同じ`Easing.h` line 356で止まること、直した版は最後まで止まらないことを確かめた。比較画像はスクラッチパッドの`vent_smoke/compare_v3_v5.png`。ゲームでは未確認。
+- **ユーザーの質問への答え**: VSCodeでは「実行とデバッグ」から「DxLib: デバッグ実行 (Debug)」をF5で起動しておけば、assertのダイアログで「再試行」→VSCodeで止まり、「コール スタック」に呼び出し履歴が出る。デバッガーなしで起動したときは、再試行でWindowsのデバッガー選択(JIT)からVisual Studioを選べる。今回のように原因がエフェクトのデータのときは、呼び出し履歴はEffekseerの中(EffectManager::Updateなど)までしか分からない。

@@ -12,7 +12,7 @@ namespace
 	//どのぐらいの強さでホーミングさせるか
 	constexpr float homing_strength = 0.02f;
 	//跳ね返したときの攻撃力
-	constexpr int reflect_attack_power = 50;
+	constexpr int reflect_attack_power = 55;
 	//跳ね返したときの速度
 	constexpr float reflect_speed = 60.0f;
 }

@@ -71,5 +71,8 @@ private:
 
 	//ボス登場時の動画を見ている間の経過時間
 	int m_movieViewFrame = 0;
+
+	//動画カメラに切り替えたときのカメラの位置を覚えておく
+	Vector3 m_movieViewStartPos;
 };
 

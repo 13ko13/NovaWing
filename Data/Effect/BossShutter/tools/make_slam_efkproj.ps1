@@ -10,26 +10,32 @@
 #
 # 第2版(12/2、ユーザー「もっと派手なエフェクトにしてもいいよ」): 中央の大きな星形の閃光、広がる光の輪(後ろに暗い輪)、
 #   プレイヤーへ飛んでくる光の破片を足し、火花を倍にして速くした。第1版はスクラッチパッドの shutter_fx/slam_v1/。
+# ジッパー版(12/3): 扉がジッパーになったので、左右の引き手が真ん中でぶつかった瞬間にする。第2版の閃光・輪・破片はそのまま。
+#   板のスラットの白熱 → 閉じた壁全体の白熱(ZD_WallFlash)、真ん中の縦の閃光 → 継ぎ目(横)の閃光、
+#   外へ走る縦の光 → 継ぎ目に沿って外へ走る光と、あとに残る継ぎ目の光。火花は紫がかった白(ジッパーの放電)。
 # 構成(根拠: 桜井『閃光、爆発、残煙』閃光は白だけだと明るい背景で消えるので黒も混ぜる / 『フラッシング』大面積で手応え /
 #        『やり過ぎてちょうどよい』):
-#   SeamDark  (通常) 継ぎ目の後ろの暗い帯。曇り空の上でも白い閃光が浮くように
+#   SeamDark  (通常) 継ぎ目(横)の後ろの暗い帯。曇り空の上でも白い閃光が浮くように
 #   DarkRing  (通常) 光の輪の少し外側を追う暗い輪
 #   Mirror(None。0°と180°の2個。子は左半分を描けば右半分は点対称で出る)
 #     PlateFlash (加算) 扉全体が一瞬オレンジに光る
-#     SlatFlash  (加算) 板の横スラットが白熱する(扉の板と同じ SH_Slats を同じ大きさで重ねる。2枚重ね)
-#     Shock      (加算) 継ぎ目から外へ走る縦の光(衝撃が扉を伝わる)
-#   Ring      (加算) 継ぎ目から広がる光の輪
+#     WallFlash  (加算) 閉じた壁の縁・縫い目・継ぎ目の歯が白熱する(2枚重ね)
+#     SeamLine   (加算) 継ぎ目に残る光。ゆっくり消える
+#     Shock      (加算) 真ん中から継ぎ目に沿って外へ走る光(歯が次々に噛み合う)
+#   Ring      (加算) 真ん中から広がる光の輪
 #   Burst / Burst45 (加算) 中央の星形の閃光(4本の光条を45°ずらして2枚 = 8本)。大きく広がって消える
-#   SeamFlash (加算) 継ぎ目の白い閃光。太りながら消える
-#   SparkL / SparkR (加算) 継ぎ目から左右へ飛び散って落ちる火花(重力があるので Mirror に入れない。回すと重力も逆さになる)
-#   Debris    (加算) プレイヤーの方(-Z)へ飛んでくる四角い光の破片
+#   SeamFlash (加算) 継ぎ目(横)の白い閃光。太りながら消える
+#   SparkL / SparkR (加算) 真ん中から左右へ飛び散って落ちる火花(重力があるので Mirror に入れない。回すと重力も逆さになる)
+#   Debris    (加算) 四角い光の破片(速さZはマイナス。エディタの-Zはゲームでは扉の奥側。第2版のまま)
+#   横向きの板は SH_Edge(縦の光)を rotZ 90 で寝かせて使う(大きさXが太さ、Yが長さになる)
 param([string]$Out = (Join-Path (Split-Path $PSScriptRoot -Parent) 'ShutterSlam_gen.efkproj'),
       [string]$TexPrefix = 'Texture/',
-      [double]$In0 = 3600, [double]$In1 = 1000)
+      [double]$In0 = 3600, [double]$In1 = 1000,
+      [int]$EqOffset = 0)  # 確認用: 扉のファイルに混ぜるとき、式の番号をずらす
 
 function Rnd([double]$v) { "<Center>$v</Center><Max>$v</Max><Min>$v</Min>" }
 function RndR([double]$a, [double]$b) { "<Center>$(($a + $b) / 2)</Center><Max>$b</Max><Min>$a</Min>" }
-function EqTag([int]$eq) { if ($eq -ge 0) { "<DynamicEquationMin>$eq</DynamicEquationMin><DynamicEquationMax>$eq</DynamicEquationMax>" } else { '' } }
+function EqTag([int]$eq) { if ($eq -ge 0) { $e = $eq + $EqOffset; "<DynamicEquationMin>$e</DynamicEquationMin><DynamicEquationMax>$e</DynamicEquationMax>" } else { '' } }
 function Equation([string]$name, [string]$x, [string]$y, [string]$z) {
     "<DynamicEquation><Name>$name</Name><Code>@O.x = $x
 @O.y = $y
@@ -79,21 +85,24 @@ function Burst([string]$name, [string]$tex, [int]$count, [double[]]$vx, [double[
 $eqs = @(
     (Equation 'SlamHalfLoc'    '-@In0 * 0.005' '0' '-0.2'),
     (Equation 'SlamHalfScale'  '@In0 * 0.01' '@In1 * 0.02' '1'),
-    (Equation 'SlamSeamScale'  '4' '@In1 * 0.03' '1'),
-    (Equation 'SlamDarkScale'  '10' '@In1 * 0.026' '1'),
-    (Equation 'SlamShockScale' '2.6' '@In1 * 0.02' '1'),
-    (Equation 'SlamSparkLoc'   '0' '(rand() - 0.5) * @In1 * 0.018' '-0.3'),
-    (Equation 'SlamSeamLoc'    '0' '0' '-0.25')
+    (Equation 'SlamSeamScale'  '4' '@In0 * 0.014' '1'),
+    (Equation 'SlamDarkScale'  '7' '@In0 * 0.016' '1'),
+    (Equation 'SlamShockScale' '2.4' '9' '1'),
+    (Equation 'SlamSparkLoc'   '(rand() - 0.5) * 3' '(rand() - 0.5) * 2' '-0.3'),
+    (Equation 'SlamSeamLoc'    '0' '0' '-0.25'),
+    (Equation 'SlamLineLoc'    '-@In0 * 0.005' '0' '-0.22'),
+    (Equation 'SlamLineScale'  '1.6' '@In0 * 0.01' '1')
 )
-# 式の番号: 0 左半分の中心 / 1 左半分の大きさ / 2 継ぎ目の閃光(高さは扉の1.5倍) / 3 継ぎ目の暗い帯 / 4 外へ走る縦の光
-#           5 火花・破片の出る所(継ぎ目に沿って) / 6 継ぎ目
+# 式の番号: 0 左半分の中心 / 1 左半分の大きさ / 2 継ぎ目の閃光(長さは扉の幅の0.7倍) / 3 継ぎ目の暗い帯 / 4 外へ走る光
+#           5 火花・破片の出る所(真ん中、引き手がぶつかった所) / 6 継ぎ目の真ん中 / 7,8 継ぎ目に残る光(左半分)
 
 # ---- ノード ----
-# Shock は継ぎ目(式6)から左の縁へ、約7Fで走る(左半分の幅36 ÷ 速さ5.2)
+# Shock は真ん中(式6)から継ぎ目に沿って左の縁へ、約7Fで走る(左半分の幅36 ÷ 速さ5.2)
 $mirrorChildren = @(
     (Flash 'PlateFlash' 'SH_Flat.png' 'Add' @(255, 110, 30, 120) 8 8 0 1),
-    (Flash 'SlatFlash' 'SH_Slats.png' 'Add' @(255, 220, 160, 255) 10 9 0 1 -count 2),
-    (Flash 'Shock' 'SH_Edge.png' 'Add' @(255, 200, 110, 255) 9 6 6 4 -velX -5.2)
+    (Flash 'WallFlash' 'ZD_WallFlash.png' 'Add' @(255, 225, 190, 255) 10 9 0 1 -count 2),
+    (Flash 'SeamLine' 'SH_Edge.png' 'Add' @(255, 170, 90, 230) 26 20 7 8 -rotZ 90),
+    (Flash 'Shock' 'SH_Edge.png' 'Add' @(255, 235, 200, 255) 9 6 6 4 -velX -5.2 -rotZ 90)
 ) -join "`n"
 
 $mirror = @"
@@ -111,15 +120,15 @@ $mirrorChildren
 # 輪: 大きさ4から1Fに5ずつ広がる(輪の半径は大きさの0.42倍。12Fで約27 = ゲームの1350)
 # 星形の閃光: 大きさ12から1Fに2.2ずつ広がり、8Fで消える
 $nodes = @(
-    (Flash 'SeamDark' 'SH_Edge.png' 'Blend' @(0, 0, 0, 180) 12 10 6 3),
+    (Flash 'SeamDark' 'SH_Edge.png' 'Blend' @(0, 0, 0, 180) 12 10 6 3 -rotZ 90),
     (Flash 'DarkRing' 'SH_Ring.png' 'Blend' @(0, 0, 0, 120) 12 10 6 -1 -scale0 5 -scaleVelX 4.8 -scaleVelY 4.8),
     $mirror,
     (Flash 'Ring' 'SH_Ring.png' 'Add' @(255, 180, 90, 240) 12 10 6 -1 -scale0 4 -scaleVelX 5 -scaleVelY 5),
     (Flash 'Burst' 'SH_Spark.png' 'Add' @(255, 235, 185, 255) 8 7 6 -1 -scale0 12 -scaleVelX 2.2 -scaleVelY 2.2),
     (Flash 'Burst45' 'SH_Spark.png' 'Add' @(255, 200, 120, 200) 8 7 6 -1 -scale0 9 -scaleVelX 1.8 -scaleVelY 1.8 -rotZ 45),
-    (Flash 'SeamFlash' 'SH_Edge.png' 'Add' @(255, 245, 220, 255) 11 10 6 2 -scaleVelX 2.0 -count 2),
-    (Burst 'SparkL' 'SH_Spark.png' 28 @(-3.0, -0.4) @(-0.4, 1.4) @(-0.8, 0.2) 0.08 @(1.6, 3.6) @(16, 34) @(255, 150, 60) @(255, 240, 190)),
-    (Burst 'SparkR' 'SH_Spark.png' 28 @(0.4, 3.0) @(-0.4, 1.4) @(-0.8, 0.2) 0.08 @(1.6, 3.6) @(16, 34) @(255, 150, 60) @(255, 240, 190)),
+    (Flash 'SeamFlash' 'SH_Edge.png' 'Add' @(255, 245, 220, 255) 11 10 6 2 -scaleVelX 2.0 -count 2 -rotZ 90),
+    (Burst 'SparkL' 'SH_Spark.png' 28 @(-3.0, -0.4) @(-0.4, 1.4) @(-0.8, 0.2) 0.08 @(1.6, 3.6) @(16, 34) @(205, 150, 255) @(255, 235, 255)),
+    (Burst 'SparkR' 'SH_Spark.png' 28 @(0.4, 3.0) @(-0.4, 1.4) @(-0.8, 0.2) 0.08 @(1.6, 3.6) @(16, 34) @(205, 150, 255) @(255, 235, 255)),
     (Burst 'Debris' 'SH_Flat.png' 30 @(-1.6, 1.6) @(-0.8, 1.6) @(-1.6, -0.4) 0.05 @(0.35, 0.9) @(18, 30) @(255, 120, 40) @(255, 220, 150))
 ) -join "`n"
 

@@ -283,7 +283,12 @@ SHOT_LIST = [
     ("game_zoom_damage", (0.0, -30.0, -1.5), (0.0, 0.0, 1.5), 32, "vent", "Boss2_Emission_Damage", False),
     ("vent_open_near_damage", (-20.0, -14.0, 7.0), (-12.6, 0.0, 4.4), 60, "vent", "Boss2_Emission_Damage", False),
     ("pod_close", (-17.5, -9.0, 5.0), (-12.6, -0.5, 4.4), 45, "rest", "Boss2_Emission", False),
-    ("hatch_open", (4.0, -14.0, -6.0), (0.0, -3.0, -2.5), 50, "hatch", "Boss2_Emission", False),
+    # ロケットの発射口のジッパー(12/3。ハッチの代わり)。"act:アニメーション名:フレーム" でその瞬間のポーズ
+    ("zip_closed", (2.0, -12.0, -4.0), (0.0, -5.3, -2.75), 40, "rest", "Boss2_Emission", False),
+    ("zip_opening", (2.0, -12.0, -4.0), (0.0, -5.3, -2.75), 40, "act:RocketOpen:6", "Boss2_Emission", False),
+    ("zip_open", (2.0, -12.0, -4.0), (0.0, -5.3, -2.75), 40, "act:RocketOpen:12", "Boss2_Emission", False),
+    ("zip_closing", (2.0, -12.0, -4.0), (0.0, -5.3, -2.75), 40, "act:RocketClose:5", "Boss2_Emission", False),
+    ("game_zoom_zip", (0.0, -30.0, -1.5), (0.0, 0.0, -1.0), 32, "act:RocketOpen:12", "Boss2_Emission", False),
     ("side", (-30.0, 0.0, 2.0), (0.0, 0.0, 1.0), 60, "rest", "Boss2_Emission", False),
     ("top", (0.0, -6.0, 32.0), (0.0, 0.0, 0.0), 70, "rest", "Boss2_Emission", False),
     ("back_3q", (12.0, 22.0, 9.0), (0.0, 0.0, 1.0), 70, "rest", "Boss2_Emission", False),
@@ -309,7 +314,16 @@ def main():
             if arm is not None:
                 if arm.animation_data is not None:
                     arm.animation_data.action = None
-                set_pose(arm, POSES[pose])
+                if pose.startswith("act:"):
+                    # アニメーションのそのフレームのポーズ
+                    _, act_name, fr = pose.split(":")
+                    set_pose(arm, {})
+                    if arm.animation_data is None:
+                        arm.animation_data_create()
+                    arm.animation_data.action = bpy.data.actions[act_name]
+                    bpy.context.scene.frame_set(int(fr))
+                else:
+                    set_pose(arm, POSES[pose])
             look_at(cam, pos, tgt, ang)
             p = os.path.join(OUT_DIR, name + ".png")
             render(p)
@@ -318,6 +332,7 @@ def main():
         vl.material_override = None
         if arm is not None:
             set_pose(arm, {})
+            bpy.context.scene.frame_set(0)
             idle = bpy.data.actions.get("Idle")
             if idle is not None and arm.animation_data is not None:
                 arm.animation_data.action = idle

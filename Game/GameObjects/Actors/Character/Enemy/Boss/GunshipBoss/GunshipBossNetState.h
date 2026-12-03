@@ -27,6 +27,11 @@ public:
 	//現在弱点が見える状態か
 	bool IsVentOpen() const { return m_phase == NetPhase::VentLoop; }
 
+	//弱点に当たったときののけぞりを再生する
+	void PlayFlinch(bool isLeft);
+	//のけぞり中かを返す
+	bool IsFlinching() const { return m_isFlinching; }
+
 private:
 	//網攻撃の当たり判定初期化
 	void InitNetCol();
@@ -88,6 +93,9 @@ private:
 
 	//放熱中のフレーム計測
 	int m_ventFrame = 0;
+
+	//のけぞり中か
+	bool m_isFlinching = false;
 
 	//網攻撃の網を置いた場所の中心位置
 	Vector3 m_netPos;

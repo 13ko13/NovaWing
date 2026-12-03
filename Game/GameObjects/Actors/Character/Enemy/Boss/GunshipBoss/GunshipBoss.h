@@ -91,6 +91,12 @@ private:
 	void InitBodyCapsule();
 	//胴体のカプセルを胴体のボーンの位置に合わせる
 	void UpdateBodyCapsule();
+	//のけぞり中かを返す
+	bool IsFlinching() const;
+	//弾に近いほうの弱点でのけぞらせる
+	void PlayFlinch(const BulletBase& bullet);
+	//弱点から出る煙を更新する
+	void UpdateVentSmoke(const Vector3& weakPosLeft, const Vector3& weakPosRight);
 
 private:
 	//アニメーター
@@ -130,4 +136,10 @@ private:
 	AttackType m_prevAttackType = AttackType::Max;
 	//同じ攻撃が続いた回数
 	int m_sameAttackCount = 0;
+
+	//弱点から出る煙のエフェクトの再生ハンドル
+	int m_ventSmokeHandleLeft = -1;
+	int m_ventSmokeHandleRight = -1;
+	//弱点から煙を出しているか
+	bool m_isVentSmoke = false;
 };

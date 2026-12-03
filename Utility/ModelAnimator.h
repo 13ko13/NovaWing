@@ -22,6 +22,14 @@ public:
 	void Play(const wchar_t* animName, bool isLoop, float animSpeed = 1.0f, float startFrame = 0.0f);
 
 	/// <summary>
+	/// 同じアニメーションを再生中でも最初から再生し直す
+	/// </summary>
+	/// <param name="animName">アニメーションの名前</param>
+	/// <param name="isLoop"></param>
+	/// <param name="animSpeed"></param>
+	void Restart(const wchar_t* animName, bool isLoop, float animSpeed = 1.0f);
+
+	/// <summary>
 	/// アニメーションを更新
 	/// </summary>
 	/// <param name="blendTime">何フレームでブレンドするか</param>
