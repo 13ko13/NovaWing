@@ -1,6 +1,9 @@
-﻿#include "Character.h"
+﻿#include <DxLib.h>
+
+#include "Character.h"
 #include "Game/GameObjects/Camera/CameraBase.h"
 #include "Main/Application.h"
+#include "ShaderEffect/OutlineRenderer.h"
 
 namespace
 {
@@ -9,12 +12,13 @@ namespace
 }
 
 Character::Character(ResourceLoader::ModelID modelID,
-		std::weak_ptr<CameraBase> camera,
+		const GameContext& context,
 		int maxHealth) :
-	Actor(modelID, camera),
+	Actor(modelID, context.pCamera),
 	m_health(maxHealth),
 	m_attackPower(1.0f),
-	m_maxHealth(maxHealth)
+	m_maxHealth(maxHealth),
+	m_pOutlineRenderer(context.pOutlineRenderer)
 
 {
 }
@@ -91,6 +95,41 @@ void Character::UpdateDamageEffColor()
 		//定数バッファの更新
 		UpdateShaderConstantBuffer(m_cbufferDamage);
 	}
+}
+
+void Character::DrawOutline(bool isSkinned)
+{
+	//アウトラインを描く担当がいなければ描かない
+	std::shared_ptr<OutlineRenderer> pOutlineRenderer = m_pOutlineRenderer.lock();
+	if (pOutlineRenderer == nullptr) return;
+
+	//行列とカメラの情報を頂点シェーダーにセットしてから描く
+	BindShaderBuffers();
+	pOutlineRenderer->Draw(m_modelHandle, isSkinned);
+	ReleaseShaderBuffers();
+}
+
+void Character::DrawOutlineByFrame()
+{
+	//アウトラインを描く担当がいなければ描かない
+	std::shared_ptr<OutlineRenderer> pOutlineRenderer = m_pOutlineRenderer.lock();
+	if (pOutlineRenderer == nullptr) return;
+
+	//行列とカメラの情報を頂点シェーダーにセットしてから描く
+	BindShaderBuffers();
+
+	//フレームごとに行列が違うので、DrawFrameWithLightingと同じようにフレームごとに描く
+	int frameNum = MV1GetFrameNum(m_modelHandle);
+	for (int frameIndex = 0; frameIndex < frameNum; frameIndex++)
+	{
+		//そのフレームのローカルワールド行列をシェーダーに渡す
+		m_pCbufferMatrixData->world = MV1GetFrameLocalWorldMatrix(m_modelHandle, frameIndex);
+		UpdateShaderConstantBuffer(m_cbufferMatrix);
+
+		pOutlineRenderer->DrawFrame(m_modelHandle, frameIndex);
+	}
+
+	ReleaseShaderBuffers();
 }
 
 

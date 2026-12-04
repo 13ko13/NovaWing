@@ -78,6 +78,18 @@ namespace
 		{ ResourceLoader::GraphicID::GameEndOnCursor, game_end_on_cursor_path },//カーソルが乗っているときのゲーム終了選択肢
 		{ ResourceLoader::GraphicID::SelectBackGround, select_background_path },//選択肢の背景
 
+		//ステージセレクト
+		{ ResourceLoader::GraphicID::StageSelectBackGround, stage_select_background_path },//画面全体の背景
+		{ ResourceLoader::GraphicID::Stage1, stage1_path },//1ステージ目の選択肢
+		{ ResourceLoader::GraphicID::Stage1OnCursor, stage1_on_cursor_path },//カーソルが乗っているときの1ステージ目の選択肢
+		{ ResourceLoader::GraphicID::Stage1Preview, stage1_preview_path },//1ステージ目のプレビュー
+		{ ResourceLoader::GraphicID::Stage2, stage2_path },//2ステージ目の選択肢
+		{ ResourceLoader::GraphicID::Stage2OnCursor, stage2_on_cursor_path },//カーソルが乗っているときの2ステージ目の選択肢
+		{ ResourceLoader::GraphicID::Stage2Preview, stage2_preview_path },//2ステージ目のプレビュー
+		{ ResourceLoader::GraphicID::ButtonB, b_button_path },//Bボタンの画像
+		{ ResourceLoader::GraphicID::BackText, back_text_path },//戻るのテキスト画像
+		{ ResourceLoader::GraphicID::TutorialBadge, tutorial_badge_path },//チュートリアルありのバッジ
+
 		//シェーダー用
 		{ ResourceLoader::GraphicID::Caustics, caustics_path },//コースティクス効果用のテクスチャ
 		{ ResourceLoader::GraphicID::DissolveNoise, dissolve_noise_path },//ディゾルブ用のノイズテクスチャ
@@ -515,7 +527,13 @@ void ResourceLoader::InitSceneResources()
 		GraphicID::SkyBoxFront,GraphicID::SkyBoxBack,GraphicID::SkyBoxLeft,
 		GraphicID::SkyBoxRight,GraphicID::SkyBoxUp,GraphicID::SkyBoxBottom,
 		GraphicID::Caustics, GraphicID::PlayerNormalMap, GraphicID::PlayerMetalicMap,
-		GraphicID::PlayerEmissionMap
+		GraphicID::PlayerEmissionMap,
+		//ステージセレクト(タイトルの上に積むので、タイトルで一緒に読み込む)
+		GraphicID::StageSelectBackGround,
+		GraphicID::Stage1, GraphicID::Stage1OnCursor, GraphicID::Stage1Preview,
+		GraphicID::Stage2, GraphicID::Stage2OnCursor, GraphicID::Stage2Preview,
+		GraphicID::ButtonA, GraphicID::DecideText, GraphicID::ButtonB, GraphicID::BackText,
+		GraphicID::TutorialBadge
 	};
 	title.effects = { EffectID::Boost };
 	title.sounds = {
@@ -523,6 +541,10 @@ void ResourceLoader::InitSceneResources()
 		SoundID::OnCursor, SoundID::Decision
 	};
 	m_sceneResources[SceneID::Title] = title;
+
+	//ステージセレクトはタイトルの上に積むシーンなので、タイトルと同じリソースを使う
+	//(ステージセレクトからゲームへ遷移するときに、タイトルのリソースを正しく解放するため)
+	m_sceneResources[SceneID::StageSelect] = title;
 
 	//ゲーム(ポーズ分を含む)
 	SceneResources game;

@@ -54,8 +54,7 @@ namespace
 }
 
 ButterflyEnemy::ButterflyEnemy(const ButterflyEnemyData& data) :
-	EnemyBase(data.modelID, data.pCamera, data.pPlayer,
-		data.pBulletManager, data.pSoundManager, data.pEffectManager)
+	EnemyBase(data.modelID, data.context)
 {
 
 	//当たり判定の生成
@@ -215,6 +214,9 @@ void ButterflyEnemy::DrawEnemy()
 	textures.push_back({ ShaderRegister::tex_metalic,metalicGraphH });//メタリックマップ
 	textures.push_back({ ShaderRegister::tex_emission,emissionGraphH });//エミッション
 	textures.push_back({ ShaderRegister::tex_noise,noiseHandle });//ノイズテクスチャ
+
+	//アウトラインの描画
+	DrawOutline();
 
 	//DrawWithLightingにペアの配列を渡してモデルを描画
 	DrawWithLighting(textures);

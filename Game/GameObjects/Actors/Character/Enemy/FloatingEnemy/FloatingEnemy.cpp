@@ -12,14 +12,10 @@ namespace
 	const Vector3 model_scale = { 2.0f,2.0f,2.0f };
 }
 
-FloatingEnemy::FloatingEnemy(const std::weak_ptr<Player> pPlayer,
+FloatingEnemy::FloatingEnemy(const GameContext& context,
 	const ResourceLoader::ModelID Id,
-	const std::weak_ptr<BulletManager> pBulletManager,
-	std::weak_ptr<CameraBase> camera,
-	const Vector3& pos,
-	std::weak_ptr<SoundManager> pSoundManager,
-	std::weak_ptr<EffectManager> pEffectManager) :
-	EnemyBase(Id,camera,pPlayer,pBulletManager,pSoundManager,pEffectManager),
+	const Vector3& pos) :
+	EnemyBase(Id, context),
 	m_colSphere(std::make_shared<SphereShape>(pos, 0.0f)),
 	m_collider(*this, ColliderTag::Floating)
 {
@@ -135,6 +131,9 @@ void FloatingEnemy::DrawEnemy()
     textures.push_back({ShaderRegister::tex_metalic,-1});//メタリックマップはないので-1
     textures.push_back({ShaderRegister::tex_emission,emissionGraphH});//エミッション
     textures.push_back({ShaderRegister::tex_noise,noiseHandle});//ノイズテクスチャ
+
+    //アウトラインの描画
+    DrawOutline();
 
     //DrawWithLightingにペアの配列を渡してモデルを描画
     DrawWithLighting(textures);

@@ -403,6 +403,9 @@ void SpiderBoss::DrawEnemy()
 
 	textures.push_back({ ShaderRegister::tex_noise,-1 });//ノイズテクスチャも途切れることがないのでなし
 
+	//アウトラインの描画(スキンメッシュなのでtrue)
+	DrawOutline(true);
+
 	//DrawWithLightingにペアの配列を渡してモデルを描画
 	DrawWithLighting(textures, true);
 }

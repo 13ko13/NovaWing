@@ -22,11 +22,8 @@ class ICollider;
 class Player : public Character
 {
 public:
-	Player(std::shared_ptr<BulletManager> bulletManager,
+	Player(const GameContext& context,
 		ResourceLoader::ModelID modelID,
-		std::weak_ptr<CameraBase> camera,
-		std::weak_ptr<SoundManager> soundManager,
-		std::weak_ptr<EffectManager> effectManager,
 		bool isSeaStage);
 	~Player();
 

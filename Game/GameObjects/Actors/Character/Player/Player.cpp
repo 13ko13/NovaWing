@@ -30,6 +30,7 @@
 #include "Game/Collision/CounterCollider.h"
 #include "Movement/BoostState.h"
 #include "Movement/BrakeState.h"
+#include "ShaderEffect/OutlineRenderer.h"
 
 namespace
 {
@@ -101,16 +102,13 @@ namespace
 } // namespace
 
 Player::Player(
-	std::shared_ptr<BulletManager> bulletManager,
+	const GameContext& context,
 	ResourceLoader::ModelID modelID,
-	std::weak_ptr<CameraBase> camera,
-	std::weak_ptr<SoundManager> soundManager,
-	std::weak_ptr<EffectManager> effectManager,
 	bool isSeaStage) :
-	Character(modelID, camera),
-	m_pBulletManager(bulletManager),
-	m_pSoundManager(soundManager),
-	m_pEffectManager(effectManager),
+	Character(modelID, context),
+	m_pBulletManager(context.pBulletManager),
+	m_pSoundManager(context.pSoundManager),
+	m_pEffectManager(context.pEffectManager),
 	m_isSeaStage(isSeaStage)
 {
 	m_pHitCollider = std::make_unique<PlayerCollider>(*this);
@@ -494,6 +492,9 @@ void Player::Draw()
 
 	// シェーダに渡すバッファに行列情報を渡す
 	UpdateShaderMatrixData();
+
+	//アウトラインの描画
+	DrawOutline();
 
 	// シェーダを適用したプレイヤーを描画
 	DrawPlayer();

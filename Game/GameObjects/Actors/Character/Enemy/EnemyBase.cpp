@@ -6,16 +6,12 @@
 
 EnemyBase::EnemyBase(
 	ResourceLoader::ModelID modelID,
-	std::weak_ptr<CameraBase> pCamera,
-	std::weak_ptr<Player> pPlayer,
-	std::weak_ptr<BulletManager> pBulletManager,
-	std::weak_ptr<SoundManager> pSoundManager,
-	std::weak_ptr<EffectManager> pEffectManager) :
-	Character(modelID, pCamera, EnemyStatusData::FindByModelID(modelID).GetHp()),
-	m_pPlayer(pPlayer),
-	m_pBulletManager(pBulletManager),
-	m_pSoundManager(pSoundManager),
-	m_pEffectManager(pEffectManager)
+	const GameContext& context) :
+	Character(modelID, context, EnemyStatusData::FindByModelID(modelID).GetHp()),
+	m_pPlayer(context.pPlayer),
+	m_pBulletManager(context.pBulletManager),
+	m_pSoundManager(context.pSoundManager),
+	m_pEffectManager(context.pEffectManager)
 {
 	//modelIDをキーにデータを探して受け取る
 	m_colRadius = EnemyStatusData::FindByModelID(modelID).GetColRadius();

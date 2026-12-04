@@ -25,12 +25,8 @@ public:
 	};
 
 public:
-	WormEnemy(const std::weak_ptr<Player> pPlayer,//プレイヤー
-		const std::weak_ptr<BulletManager> pBulletManager,//バレットマネージャー
-		std::weak_ptr<CameraBase> camera,//カメラ
-		const WormEnemyData& data,//ワームエネミーに必要なデータ
-		std::weak_ptr<SoundManager> pSoundManager,
-		std::weak_ptr<EffectManager> pEffectManager
+	WormEnemy(const GameContext& context,//GameSceneから借りるもの
+		const WormEnemyData& data//ワームエネミーに必要なデータ
 	);
 	~WormEnemy();
 

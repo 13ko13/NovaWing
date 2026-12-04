@@ -4,8 +4,10 @@
 
 #include "../Actor.h"
 #include "DamageSource.h"
+#include "Game/GameContext.h"
 
 class CameraBase;
+class OutlineRenderer;
 /// <summary>
 /// HPを持つキャラクター
 /// </summary>
@@ -13,7 +15,7 @@ class Character : public Actor
 {
 public:
 	Character(ResourceLoader::ModelID modelID,
-		std::weak_ptr<CameraBase> camera,
+		const GameContext& context,
 		int maxHealth = 100);
 	virtual ~Character();
 	virtual void Update() override;
@@ -58,6 +60,17 @@ protected:
 	//赤くなってからのフレーム
 	int m_redFrame = 0;
 
+	//アウトラインを描く担当(GameSceneから借りる)
+	std::weak_ptr<OutlineRenderer> m_pOutlineRenderer;
+
 protected:
-	
+	/// <summary>
+	/// アウトラインを描く
+	/// UpdateShaderMatrixDataで行列を更新した後、モデルを描く直前に呼ぶ
+	/// </summary>
+	/// <param name="isSkinned">スキンメッシュ(ボーンで部品を動かす)モデルか</param>
+	void DrawOutline(bool isSkinned = false);
+	//フレームごとにアウトラインを描く(DrawFrameWithLightingで描くモデル用)
+	void DrawOutlineByFrame();
+
 };

@@ -14,13 +14,9 @@ class EffectManager;
 class FloatingEnemy : public EnemyBase
 {
 public:
-	FloatingEnemy(const std::weak_ptr<Player> pPlayer,
+	FloatingEnemy(const GameContext& context,
 		const ResourceLoader::ModelID Id,
-		const std::weak_ptr<BulletManager> pBulletManager,
-		std::weak_ptr<CameraBase> camera,
-		const Vector3& pos,
-		std::weak_ptr<SoundManager> pSoundManager,
-		std::weak_ptr<EffectManager> pEffectManager);
+		const Vector3& pos);
 	~FloatingEnemy();
 
 	//初期化処理

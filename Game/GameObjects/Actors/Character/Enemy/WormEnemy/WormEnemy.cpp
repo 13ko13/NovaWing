@@ -35,13 +35,9 @@ namespace
 }
 
 WormEnemy::WormEnemy(
-	const std::weak_ptr<Player> pPlayer,//プレイヤー
-	const std::weak_ptr<BulletManager> pBulletManager,//バレットマネージャー
-	std::weak_ptr<CameraBase> camera,//カメラ
-	const WormEnemyData& data,//ワームエネミーに必要なデータ
-	std::weak_ptr<SoundManager> pSoundManager,
-	std::weak_ptr<EffectManager> pEffectManager) :
-	EnemyBase(data.modelID, camera, pPlayer, pBulletManager, pSoundManager, pEffectManager),
+	const GameContext& context,//GameSceneから借りるもの
+	const WormEnemyData& data) ://ワームエネミーに必要なデータ
+	EnemyBase(data.modelID, context),
 	m_segmentCount(data.segmentCount),
 	m_headSphere(std::make_shared<SphereShape>(data.pos, 0.0f)),
 	m_moveDirection(data.direction),
@@ -311,6 +307,9 @@ void WormEnemy::DrawWormHead()
 	textures.push_back({ ShaderRegister::tex_emission,emissionGraphH });//エミッション
 	textures.push_back({ ShaderRegister::tex_noise,noiseHandle });//ノイズテクスチャ
 
+	//アウトラインの描画
+	DrawOutline();
+
 	//DrawWithLightingにペアの配列を渡してモデルを描画
 	DrawWithLighting(textures);
 }
@@ -343,6 +342,9 @@ void WormEnemy::DrawWormBody()
 	textures.push_back({ ShaderRegister::tex_emission,emissionGraphH });//エミッション
 	textures.push_back({ ShaderRegister::tex_noise,noiseHandle });//ノイズテクスチャ
 	textures.push_back({ ShaderRegister::tex_diffuse,diffuseGraphH });//ディフューズマップ
+
+	//アウトラインの描画
+	DrawOutline();
 
 	//DrawWithLightingにペアの配列を渡してモデルを描画
 	DrawWithLighting(textures);

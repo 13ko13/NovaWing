@@ -12,11 +12,7 @@ namespace
 }
 
 std::shared_ptr<GunshipBoss> GunshipBossDataSetter::CreateEnemy(
-        std::weak_ptr<Player> pPlayer,
-        std::weak_ptr<CameraBase> pCamera,
-        std::weak_ptr<BulletManager> pBulletManager,
-        std::weak_ptr<SoundManager> pSoundManager,
-        std::weak_ptr<EffectManager> pEffectManager,
+        const GameContext& context,
         const std::wstring& csvFolderName
 )
 {
@@ -48,12 +44,8 @@ std::shared_ptr<GunshipBoss> GunshipBossDataSetter::CreateEnemy(
 
         GunshipBoss::GunshipBossData bossData;
         bossData.modelID = modelID;
-        bossData.pBulletManager = pBulletManager;
-        bossData.pCamera = pCamera;
+        bossData.context = context;
         bossData.pos = pos;
-        bossData.pPlayer = pPlayer;
-        bossData.pSoundManager = pSoundManager;
-        bossData.pEffectManager = pEffectManager;
 
         //その位置で敵を一つ作成する
         pEnemy = std::make_shared<GunshipBoss>(bossData);

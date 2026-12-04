@@ -14,12 +14,8 @@ public:
 	struct ButterflyEnemyData
 	{
 		ResourceLoader::ModelID modelID;//モデルID
-		std::weak_ptr<Player> pPlayer;//プレイヤー
-		std::weak_ptr<BulletManager> pBulletManager;//弾の管理者
-		std::weak_ptr<CameraBase> pCamera;//カメラ
+		GameContext context;//GameSceneから借りるもの
 		Vector3 pos;//位置
-		std::weak_ptr<SoundManager> pSoundManager;//サウンドマネージャー
-		std::weak_ptr<EffectManager> pEffectManager;//エフェクトマネージャー
 	};
 	
 	ButterflyEnemy(const ButterflyEnemyData& data);

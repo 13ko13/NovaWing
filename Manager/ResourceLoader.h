@@ -124,6 +124,17 @@ public:
 		GameEndOnCursor,//カーソルが乗っているときのゲーム終了選択肢画像
 		SelectBackGround,//選択肢の背景画像
 
+		StageSelectBackGround,//ステージセレクトの画面全体の背景
+		Stage1,//1ステージ目の選択肢画像
+		Stage1OnCursor,//カーソルが乗っているときの1ステージ目の選択肢画像
+		Stage1Preview,//1ステージ目のプレビュー画像
+		Stage2,//2ステージ目の選択肢画像
+		Stage2OnCursor,//カーソルが乗っているときの2ステージ目の選択肢画像
+		Stage2Preview,//2ステージ目のプレビュー画像
+		ButtonB,//Bボタンの画像
+		BackText,//戻る のテキスト画像
+		TutorialBadge,//チュートリアルありのバッジ
+
 		Caustics,//コースティクス効果用のテクスチャ
 		DissolveNoise,//ニアクリップフェード対処用のノイズテクスチャ
 

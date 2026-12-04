@@ -29,7 +29,7 @@ namespace
 	constexpr float net_ready_anim_speed = 0.5f;
 
 	//放熱をどのぐらいのフレーム行うか
-	constexpr int vent_loop_frame = 240;
+	constexpr int vent_loop_frame = 340;
 
 	//網攻撃の線の数
 	constexpr int net_line_num = 6;

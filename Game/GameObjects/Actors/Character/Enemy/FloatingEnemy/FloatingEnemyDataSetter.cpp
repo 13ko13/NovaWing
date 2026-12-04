@@ -17,12 +17,8 @@ namespace
 }
 
 std::vector<std::shared_ptr<EnemyBase>> FloatingEnemyDataSetter::CreateEnemy(
-	std::weak_ptr<Player> pPlayer,
-	 std::weak_ptr<CameraBase> pCamera,
-	  std::weak_ptr<BulletManager> pBulletManager,
-	  std::weak_ptr<SoundManager> pSoundManager,
-	  std::weak_ptr<EffectManager> pEffectManager,
-	  float offsetZ,
+	const GameContext& context,
+	float offsetZ,
 	const std::wstring& csvFolderName)
 {
 	//最終的な返り値
@@ -53,15 +49,11 @@ std::vector<std::shared_ptr<EnemyBase>> FloatingEnemyDataSetter::CreateEnemy(
 
 		pos.z += offsetZ;
 
-		//その位置と、pCameraで敵を一つ作成する
+		//その位置で敵を一つ作成する
 		pEnemies.push_back(std::make_shared<FloatingEnemy>(
-			pPlayer,//プレイヤー
+			context,//GameSceneから借りるもの
 			modelID,//モデルID
-			pBulletManager,//バレットマネージャー
-			pCamera,//カメラ
-			pos,//位置
-			pSoundManager,
-			pEffectManager
+			pos//位置
 		));
 	}
 

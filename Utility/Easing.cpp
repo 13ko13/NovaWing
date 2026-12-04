@@ -11,4 +11,15 @@ namespace Easing
 		if (t < 0.5f) return 2 * t * t;
 		else return 1 - 2 * (1 - t) * (1 - t);
 	}
+
+	float EaseOutBack(float t)
+	{
+		//行き過ぎる強さ(大きいほど1を大きく超えてから戻る)
+		constexpr float overshoot = 1.70158f;
+
+		//残り時間(1-t)を使って、終わり際に1を少し超えてから1に戻る形にする
+		//(1-t)の3乗の部分で減速し、(1-t)の2乗の部分で1を超えた分を作っている
+		float rest = 1.0f - t;
+		return 1.0f - rest * rest * rest + overshoot * (-rest * rest * rest + rest * rest);
+	}
 }

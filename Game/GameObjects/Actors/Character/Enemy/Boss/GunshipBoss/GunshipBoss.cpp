@@ -447,6 +447,9 @@ void GunshipBoss::Draw()
 	textures.push_back({ ShaderRegister::tex_emission,normalEmissionGraphH });//エミッションマップ
 	textures.push_back({ ShaderRegister::tex_noise,-1 });//ノイズテクスチャもなし
 
+	//アウトラインの描画(スキンメッシュなのでtrue)
+	DrawOutline(true);
+
 	//スキンメッシュ(ボーンで部品を動かす)なのでtrueで描画
 	DrawWithLighting(textures, true);
 

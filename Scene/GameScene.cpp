@@ -62,6 +62,7 @@
 #include "Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBossDataSetter.h"
 #include "Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.h"
 #include "ShaderEffect/WaterDropEffect.h"
+#include "ShaderEffect/OutlineRenderer.h"
 #ifdef _DEBUG
 #include "DebugTools/DebugUI/DebugUI.h"
 #endif
@@ -144,12 +145,21 @@ void GameScene::Init()
 	//ゲームBGMを鳴らす
 	m_pSoundManager->Play(SoundManager::SoundType::GameBGM, true);
 
+	//アウトラインの初期化(プレイヤーに渡すので先に生成する)
+	m_pOutlineRenderer = std::make_shared<OutlineRenderer>();
+
+	//キャラクターたちに貸すものをまとめる
+	//プレイヤーとカメラはまだ生成されていないので、生成した後に入れる
+	m_context.pBulletManager = m_pBulletManager;
+	m_context.pSoundManager = m_pSoundManager;
+	m_context.pEffectManager = m_pEffectManager;
+	m_context.pOutlineRenderer = m_pOutlineRenderer;
+
 	//プレイヤーを生成
+	//カメラはまだ空なので、生成した後にSetCameraでセットする
 	m_pPlayer = std::make_shared<Player>(
-		m_pBulletManager, ResourceLoader::ModelID::Player,
-		std::weak_ptr<CameraBase>(),//カメラがまだ生成されていないので空のweak_ptrを渡す
-		m_pSoundManager,
-		m_pEffectManager,
+		m_context,
+		ResourceLoader::ModelID::Player,
 		m_pStageConfig->HasSea());
 
 	//Initでターゲットマネージャーを必要とするので先に生成しておく
@@ -169,19 +179,19 @@ void GameScene::Init()
 	//カメラを生成したのでプレイヤーにカメラをセットする
 	m_pPlayer->SetCamera(m_pCamera);
 
+	//プレイヤーとカメラができたので、貸すものに入れる(これ以降に生成する敵はカメラありで作られる)
+	m_context.pPlayer = m_pPlayer;
+	m_context.pCamera = m_pCamera;
+
 	//当たり判定マネージャーの初期化
 	m_pCollisionManager = std::make_shared<CollisionManager>(
 		m_pPlayer, m_pBulletManager, m_pCamera);
 
 	//敵生産工場の初期化
 	m_pEnemyFactory = std::make_shared<EnemyFactory>(
-		m_pPlayer,
-		m_pBulletManager,
-		m_pCamera,
+		m_context,
 		m_pTargetManager,
-		m_pCollisionManager,
-		m_pSoundManager,
-		m_pEffectManager
+		m_pCollisionManager
 	);
 
 	//敵出現管理の初期化
@@ -270,13 +280,9 @@ void GameScene::Init()
 void GameScene::CreateStageObjects(float offsetZ)
 {
 	//浮遊エネミーの初期化
-		//データの数分のエネミーを作成
+	//データの数分のエネミーを作成
 	std::vector<std::shared_ptr<EnemyBase>> floatingEnemies = FloatingEnemyDataSetter::CreateEnemy(
-		m_pPlayer,
-		m_pCamera,
-		m_pBulletManager,
-		m_pSoundManager,
-		m_pEffectManager,
+		m_context,
 		offsetZ,
 		m_pStageConfig->GetCSVFolderName()
 	);
@@ -294,11 +300,7 @@ void GameScene::CreateStageObjects(float offsetZ)
 
 	//ワームエネミーの初期化
 	std::vector<std::shared_ptr<EnemyBase>> wormEnemies = WormEnemyDataSetter::CreateEnemy(
-		m_pPlayer,
-		m_pCamera,
-		m_pBulletManager,
-		m_pSoundManager,
-		m_pEffectManager,
+		m_context,
 		offsetZ,
 		m_pStageConfig->GetCSVFolderName()
 	);
@@ -314,11 +316,7 @@ void GameScene::CreateStageObjects(float offsetZ)
 	}
 	//固定砲台の敵の初期化
 	std::vector<std::shared_ptr<EnemyBase>> turretEnemys = TurretEnemyDataSetter::CreateEnemy(
-		m_pPlayer,
-		m_pCamera,
-		m_pBulletManager,
-		m_pSoundManager,
-		m_pEffectManager,
+		m_context,
 		offsetZ,
 		m_pStageConfig->GetCSVFolderName()
 	);
@@ -756,21 +754,13 @@ void GameScene::CreateBoss()
 	if (m_pStageConfig->GetBossType() == StageConfig::BossType::Spider)
 	{
 		m_pBoss = SpiderBossDataSetter::CreateEnemy(
-		m_pPlayer,
-		m_pCamera,
-		m_pBulletManager,
-		m_pSoundManager,
-		m_pEffectManager,
+		m_context,
 		m_pStageConfig->GetCSVFolderName());
 	}
 	else
 	{
 		m_pBoss = GunshipBossDataSetter::CreateEnemy(
-		m_pPlayer,
-		m_pCamera,
-		m_pBulletManager,
-		m_pSoundManager,
-		m_pEffectManager,
+		m_context,
 		m_pStageConfig->GetCSVFolderName());
 	}
 	m_pBoss->Init();

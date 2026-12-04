@@ -1,4 +1,4 @@
-# 開発メモ（Claudeとの会話ログ）
+﻿# 開発メモ（Claudeとの会話ログ）
 
 学校と家でClaude Codeの会話履歴が自動でつながらないため、このファイルに毎回の話した内容を追記しています。
 ローカルの会話履歴が切れたときは、このファイルを読み込むことでこれまでの経緯を把握できます。
@@ -3465,3 +3465,31 @@
 - (12/3)コスト表106行(弱点の煙)を完了・実1にした(ユーザー指定、作業はClaude)。ベータ残45h、全体の残り92h。
 - (12/3)ユーザー「ボスとプレイヤーにアウトラインを付けたい」。コスト表81行(アウトライン(敵・プレイヤー)、見積3・S・アルファ)。やり方はユーザーが先に考える(シェーダーの設計はユーザーから)。
 - (12/3)アウトライン: Geminiの案(アルファを16方向で調べる2Dの画面シェーダー)をレビュー。そのままだと建物の後ろでも線と機体が上に出る/`PS_INPUT`にCOLOR0・COLOR1が無い/b0は使わずb4以降/アルファ付き画面へのMV1描画で値が化ける注意。ユーザー決定: **建物の後ろでは線を出さない**。作り方はユーザーが考え中。
+- (12/4)アウトラインは**背面法**に決定(ユーザー)。画面で線を引く方法は、深さ用の画面・StagePS/LightingPSの変更が要るのでやめた。流れ: `SkinnedLightingVS`をもとに法線方向へ押し出す頂点シェーダー/線の色だけ返すピクセルシェーダー/カリングを反対にしてボスとプレイヤーをもう1回描く。弱点: 角ばったモデルは角で線が切れることがある・太さがモデル基準(遠いと細い)。ユーザーが自分で書く。
+### 2026-12-04 ステージセレクトを作った(Claude、ユーザー依頼「むずかしくないレベル・見やすく・私っぽい書き方で。画像はしっかり作る、図形で描かない」。Debugビルド成功、ゲームで確認済み)
+- **流れ**: タイトルで「ゲーム開始」→ ステージセレクトをタイトルの上に**PushScene**(ポーズと同じ仕組み。後ろにタイトルが暗く見える、ロード画面なし)→ 上下で選ぶ → Aで`GameScene(ステージ番号)`へ、B(`InputEvent::close`)で`PopScene`してタイトルに戻る。
+- **コード**:
+  - 新規 [StageSelectScene.h](Scene/StageSelectScene.h)・[StageSelectScene.cpp](Scene/StageSelectScene.cpp)。選択肢は`enum class StageSelect { Stage1, Stage2, SelectMax }`で、番号=ステージ番号(1ステージ目=0)。画像は`stage_select_datas[]`(通常・カーソル・プレビュー)。ワイプはクリア/ポーズと同じ書き方([UpdateWipe](Scene/StageSelectScene.cpp#L200))。開く演出15F、決定後は`m_isDecided`で入力を止める。サウンドはTitleSceneのものをweak_ptrで借りる(自分で作ると、閉じるときに`StopAll`でタイトルBGMまで止まるため)。
+  - [TitleScene.cpp:284](Scene/TitleScene.cpp#L284): ゲーム開始でPushScene。`first_stage_no`(仮で1=2ステージ目)と`to_gamescene_fade_time`は使わなくなったので消した。
+  - [SceneID.h](Scene/SceneID.h)に`StageSelect`。画像の登録: [ResourceLoader.h:127](Manager/ResourceLoader.h#L127)、[ResourceConstants.h:120](Constants/ResourceConstants.h#L120)、ResourceLoader.cppのパス表とタイトルの`graphics`。[ResourceLoader.cpp:545](Manager/ResourceLoader.cpp#L545)で`m_sceneResources[SceneID::StageSelect] = title`(ステージセレクトからゲームへ行くとき、タイトルのリソースを正しく解放するため)。vcxproj・filtersに追加。
+- **画像**: `Data/Image/StageSelect/`(背景・Stage1/2の通常/カーソル/プレビュー・Button_B・Back「戻る」)。既存のミント色(96,233,164)とGame_Start.pngと同じ形・大きさ。プレビューはボス登場ムービーの最後のフレーム(実際のゲーム画面)。作り直しは [MakeStageSelectImages.ps1](Tools/StageSelectImages/MakeStageSelectImages.ps1)(ステージ名「海上」「廃墟都市」・AREA名はスクリプトの`$stages`で変えられる)。
+- **気になる所**: キーボードには「戻る」のキーがない(`close`はパッドのBだけ。ポーズも同じ)。後ろのタイトルの選択肢枠がうっすら見える。ステージを増やすときは enum・`stage_select_datas`・画像の3か所。
+- **前からあった問題(今回は直していない)**: ポーズからタイトルへ戻るとき、`ChangeScene`の前のシーンIDが`Pause`で、`m_sceneResources`に`Pause`がないので、ゲームのリソースが解放されない。
+- (12/4)ユーザー「1ステージ目にチュートリアルがあることを、文章ではなく一目で分かるようにポップアップで」→ **TUTORIALバッジ**を追加(Claude)。コントローラーの絵+「TUTORIAL」の画像 `Data/Image/StageSelect/Tutorial_Badge.png`(作り方はMakeStageSelectImages.ps1の最後)。チュートリアルがあるステージ(`StageConfig::HasTutorial()`で判定、ステージ番号の決め打ちはしない)を選ぶと、プレビューの右上に少し傾けて、少し大きくなりすぎてから戻る動きで飛び出す。選び直すたびに飛び出し直す(プレビューのワイプを10F待ってから12Fで出る)。
+  - [DrawTutorialBadge](Scene/StageSelectScene.cpp#L350)、[Easing::EaseOutBack](Utility/Easing.cpp#L15)を追加(Easing.hにも)。登録はResourceLoader.h/.cpp・ResourceConstants.hの`TutorialBadge`。Debugビルド成功、ゲームで1ステージ目だけに出るのを確認。
+- (12/4)アウトラインは**Character全員**(プレイヤー・雑魚敵・ボス)に付ける(ユーザー決定)。シェーダーを持って描く担当は`OutlineRenderer`(先生の意見「シェーダーごとのManagerは変」を受けてユーザーが選んだ)。誰が持つか・どこから呼ぶかはユーザーが考え中。スキニングありはボス2体だけ、ほかは`DrawWithLighting`の既定(なし)。描き方が違うのは`TurretEnemy`(フレームごと`DrawFrameWithLighting`)・`WormEnemy`(頭と胴を別に描く)・`Player`(自前の描画)。
+- (12/4)`OutlineRenderer`はGameSceneが持ち、Characterへ渡す。渡す道のりが長い件は、**みんなが借りるもの(カメラ・プレイヤー・BulletManager・SoundManager・EffectManager・OutlineRenderer)を1つの構造体にまとめて渡す**形にする(ユーザー決定。名前の候補`GameContext`/`SceneServices`/`SharedServices`)。シングルトン・OutlineRendererがCharacterを受け取る形はやめた。
+- (12/4)**`GameContext`で通り道をまとめた(Claude、ユーザー依頼「構造体にまとめて各クラスに渡す処理だけ書いて」。Debugビルド成功、ゲームで未確認)**。
+  - [GameContext.h](Game/GameContext.h)(新規): プレイヤー・カメラ・BulletManager・SoundManager・EffectManager・OutlineRendererの`weak_ptr`。vcxprojに登録。
+  - [Character](Game/GameObjects/Actors/Character/Character.h)は`GameContext`を受け取り、`m_pOutlineRenderer`([Character.h:64](Game/GameObjects/Actors/Character/Character.h#L64))を持つ。`EnemyBase`・`Player`・浮遊/ワームのコンストラクタ、突進/蝶/砲台/ボスのデータ構造体(5つのポインタ→`context`1つ)、DataSetter 5本、`EnemyFactory`(`m_context`+TargetManager+CollisionManager)を置き換え。
+  - GameScene: `m_context`をメンバに。`OutlineRenderer`の生成をプレイヤーより前へ移し([GameScene.cpp:149](Scene/GameScene.cpp#L149))、Managerを入れてからプレイヤーを作る。プレイヤーとカメラは生成後に入れる([183-184](Scene/GameScene.cpp#L183-L184))。プレイヤーのカメラは今まで通り`SetCamera`。GameScene.cppに`OutlineRenderer.h`のインクルードがなくビルドが止まっていたので足した。
+  - 残り: `Manager/OutlineRenderer.cpp`は`ShaderEffect/`へ移した後の残り(vcxproj未登録・中身は同じ)なので消してよい。線を実際に描く呼び出しはまだ(ユーザーが書く)。
+- (12/4)`Manager/OutlineRenderer.cpp`(残り)を削除した(ユーザー依頼、作業はClaude)。
+- (12/4)**Character全員の線の呼び出し(Claude、ユーザー依頼。Debugビルド成功、ゲームで未確認)**: [Character::DrawOutline](Game/GameObjects/Actors/Character/Character.cpp#L100)(b5/b6をBind→`OutlineRenderer::Draw`→Release。担当がいなければ何もしない)と[DrawOutlineByFrame](Game/GameObjects/Actors/Character/Character.cpp#L112)(砲台用。フレームの行列を入れて`OutlineRenderer::DrawFrame`)。OutlineRendererは`BeginDraw`/`EndDraw`に分けて`DrawFrame`を足した。呼ぶ所はモデルを描く直前: [Player.cpp:497](Game/GameObjects/Actors/Character/Player/Player.cpp#L497)(ユーザーの直接呼び出しを置き換え。Bindがなく行列が入っていなかった)・浮遊[136](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/FloatingEnemy.cpp#L136)・蝶[219](Game/GameObjects/Actors/Character/Enemy/ButterflyEnemy/ButterflyEnemy.cpp#L219)・突進[273](Game/GameObjects/Actors/Character/Enemy/RushEnemy/RushEnemy.cpp#L273)・ワームの頭[311](Game/GameObjects/Actors/Character/Enemy/WormEnemy/WormEnemy.cpp#L311)と胴[347](Game/GameObjects/Actors/Character/Enemy/WormEnemy/WormEnemy.cpp#L347)・砲台[249](Game/GameObjects/Actors/Character/Enemy/TurretEnemy/TurretEnemy.cpp#L249)・ボス2体(`true`)[SpiderBoss.cpp:407](Game/GameObjects/Actors/Character/Enemy/Boss/SpiderBoss/SpiderBoss.cpp#L407)・[GunshipBoss.cpp:451](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L451)。
+  - 気づいた点(ユーザーのシェーダー、未修正): [SkinnedOutlineVS.hlsl:74](SkinnedOutlineVS.hlsl#L74)はワールドの位置にモデルの法線(`input.normal`、ボーンで回していない)を足している。ボスが向きを変えたり部品が動くと押し出す向きがずれる。
+- (12/4)ゲームで見た(ユーザー): ボスに線がない・キャラで線の太さが違う。Claudeの見立て(未修正): ①[SkinnedOutlineVS.hlsl:1-13](SkinnedOutlineVS.hlsl#L1-L13)の`VS_INPUT`が`SkinnedLightingVS`と違う(`pos`がfloat4、`uv`がfloat2、`TEXCOORD1`(suv)がない)→頂点の形がずれて描けていない見込み ②[OutlineVS.hlsl:41-43](OutlineVS.hlsl#L41-L43)はワールド変換の前(モデルの座標)で押し出すので、太さがモデルの拡大率倍になる(プレイヤー0.25・浮遊/蝶/突進2.0・砲台/ワーム1.0→8倍違う)。ワールド座標で押し出せばそろう。
+- (12/4)[OutlineVS.hlsl](OutlineVS.hlsl)をユーザーが直した: ワールドに変換してから([42行](OutlineVS.hlsl#L42))、ワールドの法線([45行](OutlineVS.hlsl#L45))の方向へ押し出す([49-52行](OutlineVS.hlsl#L49-L52))順になった。Claudeが見て合っている。太さ`outline_width = 10.0f`はワールドの長さなので、スキニングなしのキャラは同じ太さになる見込み(ゲームで未確認)。
+- (12/4)コスト表にタスクを3行追加(ユーザー依頼、まだ直さない。3行とも見積0.5・S・ベータ): 49行「ステージ1ボス ーボスが遠すぎる」、119行「バグ修正 ーボス到着時に海がない部分が出ることがある」、120行「バグ修正 ー雑魚召喚時のエフェクトが、使用していたエフェクトと違う」。
+- (12/4)プレイヤーだけ線が異常に太く見えた(ユーザー)→原因はカメラに近いから(ワールドの長さ一定だと近いほど画面上で太い)。ユーザーが「カメラまでの距離×割合」で押し出す形に直した([OutlineVS.hlsl:49-53](OutlineVS.hlsl#L49-L53)、`outline_width_rate = 0.002f`)。ゲームで確認済み、ユーザー「良い感じ」。次は`SkinnedOutlineVS`(`VS_INPUT`を`SkinnedLightingVS`と同じにする→押し出しをスキニング後のワールド法線+距離×割合に)。
+- (12/4)`SkinnedOutlineVS`もユーザーが直した: `VS_INPUT`を`SkinnedLightingVS`と同じにした(ボスに線が出た)・太さを距離×割合に・法線を`world`ではなく`skinRow0〜2`で変換(w=0、Claudeがコードを提示)。ゲームで確認済み、ユーザー「いいかんじ」。残りの気になる所: 近づいたときのディゾルブが線にはかからない・角ばったモデルは角で線が切れることがある・描く回数が2倍。
+- (12/4)コスト表「アウトライン(敵・プレイヤー)」を完了・実コスト4(見積3)。線にディゾルブがかからない件は細かい所なので一旦そのまま(ユーザー判断)。

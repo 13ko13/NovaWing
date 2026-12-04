@@ -2,6 +2,7 @@
 #include <vector>
 #include <memory>
 #include "Scene.h"
+#include "Game/GameContext.h"
 
 //前方宣言
 class Player;
@@ -27,6 +28,7 @@ class StageConfig;
 class EnemySpawner;
 class BoostingEffect;
 class WaterDropEffect;
+class OutlineRenderer;
 class GameScene :public Scene
 {
 public:
@@ -157,4 +159,8 @@ private:
 	std::unique_ptr<BoostingEffect> m_pBoostingEffect;
 	//水滴エフェクトクラスへのポインタ
 	std::unique_ptr<WaterDropEffect> m_pWaterDropEffect;
+	//アウトラインを描画するクラスへのポインタ
+	std::shared_ptr<OutlineRenderer> m_pOutlineRenderer;
+	//キャラクターたちに貸すものをまとめたもの(中身はこのシーンが持っているもの)
+	GameContext m_context;
 };

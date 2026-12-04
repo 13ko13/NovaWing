@@ -1,26 +1,18 @@
 ﻿#pragma once
 #include <memory>
 #include "Manager/ResourceLoader.h"
+#include "Game/GameContext.h"
 
-class Player;
-class BulletManager;
-class CameraBase;
 struct Vector3;
 class EnemyBase;
 class TargetManager;
 class CollisionManager;
-class SoundManager;
-class EffectManager;
 class EnemyFactory
 {
 public:
-	EnemyFactory(std::shared_ptr<Player> pPlayer,
-		std::weak_ptr<BulletManager> pBulletManager,
-		std::weak_ptr<CameraBase> pCamera,
+	EnemyFactory(const GameContext& context,
 		std::weak_ptr<TargetManager> pTargetManager,
-		std::weak_ptr<CollisionManager> pCollisionManager,
-		std::weak_ptr<SoundManager> pSoundManager,
-		std::weak_ptr<EffectManager> pEffectManager
+		std::weak_ptr<CollisionManager> pCollisionManager
 	);
 
 	~EnemyFactory();
@@ -42,12 +34,8 @@ public:
 	);
 
 private:
-	//プレイヤー
-	std::weak_ptr<Player> m_pPlayer;
-	std::weak_ptr<BulletManager> m_pBulletManager;
-	std::weak_ptr<CameraBase> m_pCamera;
+	//作る敵に渡す、GameSceneから借りるもの
+	GameContext m_context;
 	std::weak_ptr<TargetManager> m_pTargetManager;
 	std::weak_ptr<CollisionManager> m_pCollisionManager;
-	std::weak_ptr<SoundManager> m_pSoundManager;
-	std::weak_ptr<EffectManager> m_pEffectManager;
 };

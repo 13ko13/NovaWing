@@ -7,7 +7,7 @@
 #include "Manager/InputManager.h"
 #include "Manager/DebugManager.h"
 #include "SceneController.h"
-#include "GameScene.h"
+#include "StageSelectScene.h"
 #include "Main/Application.h"
 #include "Utility/Size.h"
 #include "Utility/SizeF.h"
@@ -54,9 +54,6 @@ namespace
 	//スキャンラインを入れる周期
 	constexpr float scanline_frequency = 280.0f;
 
-	//ゲームシーンに遷移するときのフェードの長さ
-	constexpr float to_gamescene_fade_time = 60.0f;
-
 	//グリッドのサイズ
 	const Vector3 grid_size = { 1400.0f, 0.0f, 1400.0f };
 
@@ -75,9 +72,6 @@ namespace
 
 	//タイトルロゴ出現時の衝撃音を鳴らすフレーム
 	constexpr int frame_of_title_impact = 5;
-
-	//最初のステージ番号(仮)
-	constexpr int first_stage_no = 1;
 }
 
 TitleScene::TitleScene(SceneController& controller):
@@ -285,10 +279,11 @@ void TitleScene::Update()
 			{
 			case TitleSelect::StartGame:
 			{
-				//ゲームシーンに遷移する
-				m_controller.ChangeScene(
-					std::make_shared<GameScene>(
-						m_controller,first_stage_no), to_gamescene_fade_time);
+				//ステージセレクトをタイトルの上に積む
+				//(BGMを鳴らし続けるために、サウンドマネージャーを貸す)
+				m_controller.PushScene(
+					std::make_shared<StageSelectScene>(
+						m_controller, m_pSoundManager));
 				break;
 			}
 			case TitleSelect::ExitGame:

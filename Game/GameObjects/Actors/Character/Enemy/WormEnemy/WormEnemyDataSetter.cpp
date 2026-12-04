@@ -23,11 +23,7 @@ namespace
 }
 
 std::vector<std::shared_ptr<EnemyBase>> WormEnemyDataSetter::CreateEnemy(
-	std::weak_ptr<Player> pPlayer,
-	std::weak_ptr<CameraBase> pCamera,
-	std::weak_ptr<BulletManager> pBulletManager,
-	std::weak_ptr<SoundManager> pSoundManager,
-	std::weak_ptr<EffectManager> pEffectManager,
+	const GameContext& context,
 	float offsetZ,
 	const std::wstring& csvFolderName)
 {
@@ -77,14 +73,10 @@ std::vector<std::shared_ptr<EnemyBase>> WormEnemyDataSetter::CreateEnemy(
 		wormData.direction = direction;
 		wormData.activatePlayerZ = activatePlayerZ;
 
-		//その位置と、pCameraで敵を一つ作成する
+		//その位置で敵を一つ作成する
 		pEnemies.push_back(std::make_shared<WormEnemy>(
-			pPlayer,//プレイヤー
-			pBulletManager,//バレットマネージャー
-			pCamera,//カメラ
-			wormData,
-			pSoundManager,
-			pEffectManager
+			context,//GameSceneから借りるもの
+			wormData
 		));
 	}
 

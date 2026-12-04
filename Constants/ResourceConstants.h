@@ -116,6 +116,17 @@ namespace
 	constexpr const wchar_t* game_start_on_cursor_path = L"Data/Image/SelectFrame/Game_Start_OnCursor.png";
 	constexpr const wchar_t* game_end_on_cursor_path = L"Data/Image/SelectFrame/Game_End_OnCursor.png";
 	constexpr const wchar_t* select_background_path = L"Data/Image/SelectFrame/Select_BackGround.png";
+	//ステージセレクト
+	constexpr const wchar_t* stage_select_background_path = L"Data/Image/StageSelect/StageSelect_BackGround.png";
+	constexpr const wchar_t* stage1_path = L"Data/Image/StageSelect/Stage1.png";
+	constexpr const wchar_t* stage1_on_cursor_path = L"Data/Image/StageSelect/Stage1_OnCursor.png";
+	constexpr const wchar_t* stage1_preview_path = L"Data/Image/StageSelect/Stage1_Preview.png";
+	constexpr const wchar_t* stage2_path = L"Data/Image/StageSelect/Stage2.png";
+	constexpr const wchar_t* stage2_on_cursor_path = L"Data/Image/StageSelect/Stage2_OnCursor.png";
+	constexpr const wchar_t* stage2_preview_path = L"Data/Image/StageSelect/Stage2_Preview.png";
+	constexpr const wchar_t* b_button_path = L"Data/Image/StageSelect/Button_B.png";
+	constexpr const wchar_t* back_text_path = L"Data/Image/StageSelect/Back.png";
+	constexpr const wchar_t* tutorial_badge_path = L"Data/Image/StageSelect/Tutorial_Badge.png";
 	//海
 	constexpr const wchar_t* caustics_path = L"Data/Image/Caustics.png";
 	//ノイズ

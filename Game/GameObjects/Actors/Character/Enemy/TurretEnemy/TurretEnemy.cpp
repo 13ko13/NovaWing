@@ -45,8 +45,7 @@ namespace
 }
 
 TurretEnemy::TurretEnemy(const TurretEnemyData& data) :
-	EnemyBase(data.modelID, data.pCamera, data.pPlayer, data.pBulletManager,
-	data.pSoundManager, data.pEffectManager)
+	EnemyBase(data.modelID, data.context)
 {
 	//当たり判定の生成
 	m_colSphere = std::make_shared<SphereShape>(data.pos + col_offset, m_colRadius);
@@ -245,6 +244,9 @@ void TurretEnemy::DrawEnemy()
 	textures.push_back({ ShaderRegister::tex_metalic,metalicGraphH });//メタリックマップ
 	textures.push_back({ ShaderRegister::tex_emission,emissionGraphH });//エミッション
 	textures.push_back({ ShaderRegister::tex_noise,noiseHandle });//ノイズテクスチャ
+
+	//アウトラインの描画(モデルと同じくフレームごとに描く)
+	DrawOutlineByFrame();
 
 	//DrawFrameWithLightingにペアの配列を渡してフレームごとに描画していく
 	//フレームごとにしなければ全部のフレームが原点に集まってしまうため

@@ -174,6 +174,9 @@
     <ClCompile Include="Scene\TitleScene.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Scene\StageSelectScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="Manager\TargetManager.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
@@ -444,6 +447,7 @@
     <ClCompile Include="Game\Collision\BoxShape.cpp" />
     <ClCompile Include="Game\Collision\GunshipBossShutterCollider.cpp" />
     <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossShutterState.cpp" />
+    <ClCompile Include="ShaderEffect\OutlineRenderer.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Constants\Game.h">
@@ -609,6 +613,9 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Scene\TitleScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Scene\StageSelectScene.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Manager\TargetManager.h">
@@ -884,6 +891,7 @@
     <ClInclude Include="Game\Collision\BoxShape.h" />
     <ClInclude Include="Game\Collision\GunshipBossShutterCollider.h" />
     <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\Boss\GunshipBoss\GunshipBossShutterState.h" />
+    <ClInclude Include="ShaderEffect\OutlineRenderer.h" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="LightingPS.hlsl" />
@@ -897,6 +905,9 @@
     <FxCompile Include="SkinnedLightingVS.hlsl" />
     <FxCompile Include="BoostingEffectPS.hlsl" />
     <FxCompile Include="WaterDropEffectPS.hlsl" />
+    <FxCompile Include="SkinnedOutlineVS.hlsl" />
+    <FxCompile Include="OutlinePS.hlsl" />
+    <FxCompile Include="OutlineVS.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Data\CSV\RockData.csv" />

@@ -38,8 +38,7 @@ namespace
 }
 
 RushEnemy::RushEnemy(const RushEnemyData& data) :
-	EnemyBase(data.modelID, data.pCamera, data.pPlayer, data.pBulletManager,
-		data.pSoundManager, data.pEffectManager)
+	EnemyBase(data.modelID, data.context)
 {
 	//当たり判定の生成
 	m_colSphere = std::make_shared<SphereShape>(data.pos, 0.0f);
@@ -269,6 +268,9 @@ void RushEnemy::DrawEnemy()
 	textures.push_back({ ShaderRegister::tex_metalic,metalicGraphH });//メタリックマップ
 	textures.push_back({ ShaderRegister::tex_emission,emissionGraphH });//エミッション
 	textures.push_back({ ShaderRegister::tex_noise,noiseHandle });//ノイズテクスチャ
+
+	//アウトラインの描画
+	DrawOutline();
 
 	//DrawWithLightingにペアの配列を渡してモデルを描画
 	DrawWithLighting(textures);
