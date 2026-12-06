@@ -42,6 +42,8 @@ namespace
 	constexpr int boss_recovery_volume = 125;
 	//ボスの被弾音
 	constexpr int boss_damage_volume = 150;
+	//2ステージ目のボスの被弾音(雨とBGMに埋もれるので1ステージ目より大きくする)
+	constexpr int gunship_boss_damage_volume = 230;
 	//ボスの死亡音
 	constexpr int boss_death_volume = 180;
 	//ボス出現前の地震音
@@ -68,6 +70,43 @@ namespace
 	constexpr int decision_volume = 190;
 	//リザルトのスコア加算音
 	constexpr int score_count_volume = 190;
+
+	//音量はプレイヤーへの影響の大きさで決めている
+	//雑魚に弾が当たった時の音(素材が小さめなので、頻繁に鳴るが少し上げている)
+	constexpr int enemy_hit_volume = 180;
+	//チャージショットの爆発音
+	constexpr int charge_explosion_volume = 180;
+	//横回転の音
+	constexpr int barrel_roll_volume = 150;
+	//カウンター成功の音(一番ほめたい場面なので大きめ)
+	constexpr int counter_success_volume = 210;
+	//カウンター中のスローの音
+	constexpr int counter_slow_volume = 220;
+	//ロックオンの音
+	constexpr int lock_on_volume = 130;
+
+	//2ステージ目のボスのロケット発射音
+	constexpr int gunship_rocket_volume = 170;
+	//2ステージ目のボスの網の音
+	constexpr int gunship_net_volume = 170;
+	//2ステージ目のボスの扉が閉まる音
+	constexpr int gunship_shutter_volume = 180;
+	//2ステージ目のボスの扉が閉まりきった時の衝撃音(素材が小さめなので大きめ)
+	constexpr int gunship_shutter_slam_volume = 230;
+	//2ステージ目のボスの移動音
+	constexpr int gunship_move_volume = 120;
+
+	//WARNINGの音
+	constexpr int warning_volume = 170;
+	//雨の音(環境音なので一番控えめ。ただし素材が小さいので聞こえる程度には上げる)
+	constexpr int rain_volume = 150;
+
+	//チュートリアルの課題が出た時の音
+	constexpr int tutorial_task_appear_volume = 210;
+	//チュートリアルの課題に成功した時の音
+	constexpr int tutorial_task_success_volume = 190;
+	//チュートリアルのメッセージが出た時の音(素材がかなり小さいので最大にしている)
+	constexpr int tutorial_message_volume = 255;
 }
 
 SoundManager::SoundManager()
@@ -165,6 +204,10 @@ void SoundManager::Init()
 	InitData(SoundType::BossDamage,
 		ResourceLoader::SoundID::BossDamage,
 		true, boss_damage_volume, false);
+	//2ステージ目のボスの被弾音
+	InitData(SoundType::GunshipBossDamage,
+		ResourceLoader::SoundID::BossDamage,
+		true, gunship_boss_damage_volume, false);
 	//ボスの死亡音
 	InitData(SoundType::BossDeath,
 		ResourceLoader::SoundID::BossDeath,
@@ -211,6 +254,74 @@ void SoundManager::Init()
 	InitData(SoundType::ScoreCount,
 		ResourceLoader::SoundID::ScoreCount,
 		true, score_count_volume, false);
+
+	//雑魚に弾が当たった時の音
+	InitData(SoundType::EnemyHit,
+		ResourceLoader::SoundID::EnemyHit,
+		true, enemy_hit_volume, false);
+	//チャージショットの爆発音
+	InitData(SoundType::ChargeExplosion,
+		ResourceLoader::SoundID::ChargeExplosion,
+		true, charge_explosion_volume, false);
+	//横回転の音
+	InitData(SoundType::BarrelRoll,
+		ResourceLoader::SoundID::BarrelRoll,
+		true, barrel_roll_volume, false);
+	//カウンター成功の音
+	InitData(SoundType::CounterSuccess,
+		ResourceLoader::SoundID::CounterSuccess,
+		true, counter_success_volume, false);
+	//カウンター中のスローの音
+	InitData(SoundType::CounterSlow,
+		ResourceLoader::SoundID::CounterSlow,
+		true, counter_slow_volume, false);
+	//ロックオンの音
+	InitData(SoundType::LockOn,
+		ResourceLoader::SoundID::LockOn,
+		true, lock_on_volume, false);
+
+	//2ステージ目のボスのロケット発射音
+	InitData(SoundType::GunshipRocket,
+		ResourceLoader::SoundID::GunshipRocket,
+		true, gunship_rocket_volume, false);
+	//2ステージ目のボスの網の音
+	InitData(SoundType::GunshipNet,
+		ResourceLoader::SoundID::GunshipNet,
+		true, gunship_net_volume, false);
+	//2ステージ目のボスの扉が閉まる音
+	InitData(SoundType::GunshipShutter,
+		ResourceLoader::SoundID::GunshipShutter,
+		true, gunship_shutter_volume, false);
+	//2ステージ目のボスの扉が閉まりきった時の衝撃音
+	InitData(SoundType::GunshipShutterSlam,
+		ResourceLoader::SoundID::GunshipShutterSlam,
+		true, gunship_shutter_slam_volume, false);
+	//2ステージ目のボスの移動音
+	InitData(SoundType::GunshipMove,
+		ResourceLoader::SoundID::GunshipMove,
+		true, gunship_move_volume, false);
+
+	//WARNINGの音
+	InitData(SoundType::Warning,
+		ResourceLoader::SoundID::Warning,
+		true, warning_volume, false);
+	//雨の音(ループ)
+	InitData(SoundType::Rain,
+		ResourceLoader::SoundID::Rain,
+		true, rain_volume, true);
+
+	//チュートリアルの課題が出た時の音
+	InitData(SoundType::TutorialTaskAppear,
+		ResourceLoader::SoundID::TutorialTaskAppear,
+		true, tutorial_task_appear_volume, false);
+	//チュートリアルの課題に成功した時の音
+	InitData(SoundType::TutorialTaskSuccess,
+		ResourceLoader::SoundID::TutorialTaskSuccess,
+		true, tutorial_task_success_volume, false);
+	//チュートリアルのメッセージが出た時の音
+	InitData(SoundType::TutorialMessage,
+		ResourceLoader::SoundID::TutorialMessage,
+		true, tutorial_message_volume, false);
 }
 
 void SoundManager::Update()

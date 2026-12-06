@@ -12,7 +12,8 @@ public:
 	void Draw() override;
 	void Update() override;
 	/// 表示を開始する
-	void OnStart(const std::wstring& taskText);
+	/// 表示中で無視したときはfalse、表示を始めたときはtrueを返す(音を1回だけ鳴らすため)
+	bool OnStart(const std::wstring& taskText);
 	/// タスクを成功
 	void OnSuccess();
 	/// 表示終了

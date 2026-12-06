@@ -5,6 +5,7 @@
 #include "Manager/EffectManager.h"
 #include "Manager/DebugManager.h"
 #include "GunshipBossMoveState.h"
+#include "Manager/SoundManager.h"
 
 namespace
 {
@@ -25,6 +26,10 @@ namespace
 	constexpr int closed_frame = 60;
 	//消えるまでの長さ
 	constexpr int fade_frame = 30;
+
+	//扉が閉まる音を、閉まりきる何フレーム前に鳴らすか
+	//(閉まる音は大きい部分が0.3～1.0秒にあるので、それが終わるころに閉まりきって衝撃音が鳴るようにする)
+	constexpr int close_se_lead_frame = 60;
 
 	//エフェクトに扉の幅を渡すときの番号
 	constexpr int shutter_width_effect_idx = 0;
@@ -164,6 +169,13 @@ void GunshipBossShutterState::UpdateShake()
 	pEffectManager->SetDynamicInput(m_shutterEffectH,
 		shutter_shake_strength_eff_idx, shakePower);
 
+	//閉まりきるclose_se_lead_frame前になったら、扉が閉まる音を鳴らす
+	//(閉まりきるのは、予備動作が始まってからshake_frame + close_frame後)
+	if (m_frame == shake_frame + close_frame - close_se_lead_frame)
+	{
+		m_pBoss.lock()->GetSoundManager().lock()->Play(SoundManager::SoundType::GunshipShutter);
+	}
+
 	//震える時間が終了したら閉じる段階に移行
 	if (m_frame >= shake_frame)
 	{
@@ -192,6 +204,8 @@ void GunshipBossShutterState::UpdateClose()
 		ChangePhase(ShutterPhase::Closed);
 		//扉の位置に勢いを感じるための叩きつけのエフェクトを出す
 		pEffectManager->PlayOneShot(ResourceLoader::EffectID::BossShutterSlam, m_shutterPos);
+		//扉が閉まりきった衝撃音を鳴らす
+		m_pBoss.lock()->GetSoundManager().lock()->Play(SoundManager::SoundType::GunshipShutterSlam);
 	}
 }
 

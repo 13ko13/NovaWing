@@ -17,7 +17,7 @@ cbuffer CameraBuffer : register(b6)
 }
 
 //アウトラインの色
-static const float4 outline_col = float4(1.0f,1.0f,1.0f,1.0f);
+static const float4 outline_col = float4(1.0f,0.0f,0.0f,1.0f);
 
 float4 main(PS_INPUT input) : SV_TARGET
 {

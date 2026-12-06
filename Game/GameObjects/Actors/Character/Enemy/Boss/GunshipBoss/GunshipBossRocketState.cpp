@@ -7,6 +7,7 @@
 #include "Game/GameObjects/Actors/Character/Player/Player.h"
 #include "Manager/BulletManager.h"
 #include "Game/GameObjects/Camera/CameraBase.h"
+#include "Manager/SoundManager.h"
 
 namespace
 {
@@ -148,6 +149,8 @@ void GunshipBossRocketState::FireRocket()
 		firePos, toPlayerVelocity, rocket_attack_power,
 		pCamera, pBoss
 	);
+	//ロケットの発射音を鳴らす
+	pBoss->GetSoundManager().lock()->Play(SoundManager::SoundType::GunshipRocket);
 
 	//ロケットを撃った回数をインクリメント
 	m_rocketFiredNum++;

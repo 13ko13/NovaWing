@@ -137,7 +137,7 @@ void DefaultRotationState::Update()
 				m_rollSumAngle = 0.0f;
 				//回転方向を記録
 				m_rollDir = 1;
-				PlayRollEffect();
+				PlayRollEffectAndSound();
 			}
 		}
 		else m_pushRightRollFrame = 0;
@@ -159,7 +159,7 @@ void DefaultRotationState::Update()
 				m_rollSumAngle = 0.0f;
 				//回転方向を記録
 				m_rollDir = -1;
-				PlayRollEffect();
+				PlayRollEffectAndSound();
 			}
 		}
 		else m_pushLeftRollFrame = 0;
@@ -262,7 +262,7 @@ void DefaultRotationState::AddLowTilt(std::shared_ptr<Player>& pPlayer, float& t
 	targetAngle -= lowRatio * low_tilt_max_angle;
 }
 
-void DefaultRotationState::PlayRollEffect()
+void DefaultRotationState::PlayRollEffectAndSound()
 {
 	//ロール方向に合わせて左右どちらのエフェクトを出すか決める
 	ResourceLoader::EffectID effectID = (m_rollDir > 0) ?
@@ -270,6 +270,9 @@ void DefaultRotationState::PlayRollEffect()
 		ResourceLoader::EffectID::LeftBarrelRoll;
 	std::shared_ptr<Player> pPlayer = m_pPlayer.lock();
 	m_rollEffectPlayH = pPlayer->GetEffectManager().lock()->Play(effectID, pPlayer->GetPos());
+
+	//横回転の音を鳴らす
+	pPlayer->GetSoundManager().lock()->Play(SoundManager::SoundType::BarrelRoll);
 }
 
 void DefaultRotationState::Exit()

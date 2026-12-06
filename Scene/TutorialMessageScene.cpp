@@ -4,6 +4,7 @@
 #include "Main/Application.h"
 #include "Manager/ResourceLoader.h"
 #include "Manager/InputManager.h"
+#include "Manager/SoundManager.h"
 #include "SceneController.h"
 #include "Utility/Vector2.h"
 
@@ -35,9 +36,11 @@ namespace
 
 TutorialMessageScene::TutorialMessageScene(
 	SceneController& controller,
-	const std::wstring& hintText) :
+	const std::wstring& hintText,
+	std::weak_ptr<SoundManager> pSoundManager) :
 	Scene(controller),
-	m_hintText(hintText)
+	m_hintText(hintText),
+	m_pSoundManager(pSoundManager)
 {
 }
 
@@ -50,6 +53,12 @@ void TutorialMessageScene::Init()
 	m_textFontHandle = ResourceLoader::GetInstance().GetFont(
 		ResourceLoader::FontID::Message
 	);
+
+	//メッセージが出た音を鳴らす
+	if (std::shared_ptr<SoundManager> pSoundManager = m_pSoundManager.lock())
+	{
+		pSoundManager->Play(SoundManager::SoundType::TutorialMessage);
+	}
 }
 
 void TutorialMessageScene::Update()
@@ -61,6 +70,11 @@ void TutorialMessageScene::Update()
 	if (input.IsTriggered(InputEvent::ok) &&
 		CanClose())
 	{
+		//メッセージの音は長いので、閉じたら止める
+		if (std::shared_ptr<SoundManager> pSoundManager = m_pSoundManager.lock())
+		{
+			pSoundManager->Stop(SoundManager::SoundType::TutorialMessage);
+		}
 		m_controller.PopScene();
 	}
 }

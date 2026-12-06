@@ -439,6 +439,11 @@ void CollisionManager::StartCounterReaction()
 	Application::GetInstance().StartSlow(counter_slow_scale, static_cast<int>(counter_slow_frame));
 	//カメラを揺らす
 	m_pCamera.lock()->OnShake(counter_shake_power, static_cast<int>(counter_shake_frame));
+
+	//カウンター成功の音と、スローの音を鳴らす
+	std::shared_ptr<SoundManager> pSoundManager = m_pPlayer.lock()->GetSoundManager().lock();
+	pSoundManager->Play(SoundManager::SoundType::CounterSuccess);
+	pSoundManager->Play(SoundManager::SoundType::CounterSlow);
 }
 
 void CollisionManager::ReflectEnemyBullet(BulletCollider& bulletCollider)

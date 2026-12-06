@@ -95,6 +95,8 @@ namespace
 
 	//地震音のフェードアウトにかける時間
 	constexpr float boss_quake_fade_out_time = 30.0f;
+	//WARNINGの音のフェードアウトにかける時間
+	constexpr float warning_se_fade_out_time = 15.0f;
 
 	//ボス死亡待機状態になった時のBGMのフェードアウトにかける時間
 	constexpr float boss_death_bgm_fade_out_time = 30.0f;
@@ -106,12 +108,10 @@ GameScene::GameScene(SceneController& controller, int stageNo) :
 {
 	//BulletManagerは先に生成しておかないとプレイヤーが生成できないので
 	//コンストラクタで生成しておく
-	//BulletManagerにEffectManagerを渡すので、EffectManagerはBulletManagerより先に生成する
+	//BulletManagerにEffectManagerとSoundManagerを渡すので、その2つはBulletManagerより先に生成する
 	m_pEffectManager = std::make_shared<EffectManager>();
-	m_pBulletManager = std::make_shared<BulletManager>(m_pEffectManager);
-
-	//SoundManagerも同様にプレイヤーより先に生成しておく
 	m_pSoundManager = std::make_shared<SoundManager>();
+	m_pBulletManager = std::make_shared<BulletManager>(m_pEffectManager, m_pSoundManager);
 
 	//ステージ設定用のクラスのインスタンスを生成
 	m_pStageConfig = std::make_unique<StageConfig>(stageNo);
@@ -248,6 +248,8 @@ void GameScene::Init()
 	{
 		//エフェクトの再生を依頼する
 		m_rainEffectHandle = m_pEffectManager->Play(ResourceLoader::EffectID::Rain, m_pCamera->GetPos());
+		//雨の音をループで鳴らす
+		m_pSoundManager->Play(SoundManager::SoundType::Rain, true);
 	}
 
 	//ブーストエフェクトの初期化
@@ -565,6 +567,8 @@ void GameScene::Update()
 				m_pSoundManager->Play(SoundManager::SoundType::BossQuake);
 				//揺れている間WARNINGを出す
 				m_pWarningUI->Start(boss_appear_shake_frame);
+				//WARNINGの音を鳴らす
+				m_pSoundManager->Play(SoundManager::SoundType::Warning);
 				//WARNINGステートに遷移
 				m_bossApearState = BossApearState::Warning;
 				break;
@@ -579,6 +583,10 @@ void GameScene::Update()
 					SeekMovieToGraph(movieH, 0);
 					PlayMovieToGraph(movieH);
 					m_isDrawBossMovie = true;
+					//WARNINGの音はWARNINGより長いので、ムービーに重ならないようにフェードアウトする
+					m_pSoundManager->FadeOut(SoundManager::SoundType::Warning, warning_se_fade_out_time);
+					//ムービーが始まったらすぐボスBGMを流す
+					m_pSoundManager->Play(SoundManager::SoundType::BossBGM, true);
 					//ムービーステートに遷移
 					m_bossApearState = BossApearState::Movie;
 				}
@@ -630,14 +638,6 @@ void GameScene::Update()
 		if (m_isDrawBossMovie && m_isAppearBoss && !m_pCamera->IsZoom())
 		{
 			m_isDrawBossMovie = false;
-		}
-
-		//ボスが出現していて、まだボスBGMに切り替えていない場合
-		//カメラのズームが終わったタイミングでボスBGMに切り替える
-		if (m_isAppearBoss && !m_isChangedToBossBGM && !m_pCamera->IsZoom())
-		{
-			m_pSoundManager->Play(SoundManager::SoundType::BossBGM, true);
-			m_isChangedToBossBGM = true;
 		}
 
 		//ボスが死亡待機状態になった瞬間、一度だけBGMをフェードアウトする

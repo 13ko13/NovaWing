@@ -14,10 +14,12 @@ class BulletBase;
 class EnemyBase;
 class CameraBase;
 class EffectManager;
+class SoundManager;
 class BulletManager
 {
 public:
-	BulletManager(std::weak_ptr<EffectManager> pEffectManager);
+	BulletManager(std::weak_ptr<EffectManager> pEffectManager,
+		std::weak_ptr<SoundManager> pSoundManager);
 	~BulletManager();
 
 	//更新処理
@@ -89,4 +91,6 @@ private:
 
 	//弾が使うエフェクトのマネージャー
 	std::weak_ptr<EffectManager> m_pEffectManager;
+	//弾が使う音のマネージャー(チャージ弾の爆発音)
+	std::weak_ptr<SoundManager> m_pSoundManager;
 };

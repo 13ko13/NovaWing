@@ -1,10 +1,13 @@
 ﻿#define NOMINMAX
 
+#include <DxLib.h>
+
 #include "TargetManager.h"
 #include "Character/Player/Player.h"
 #include "Game/GameObjects/Actors/Character/Enemy/EnemyBase.h"
 #include "Game/GameObjects/Actors/Character/Enemy/Boss/BossBase.h"
 #include "Main/Application.h"
+#include "Utility/Vector2.h"
 
 namespace
 {
@@ -115,8 +118,16 @@ void TargetManager::Update()
 		//画面外の場合もcontinue
 		if (!IsOnScreen(lockablePos)) continue;
 
-		//レティクルからこの敵までのベクトル
-		Vector3 reticleToEnemy = lockablePos - m_reticlePos;
+		//レティクルからの距離を実物ではなく画面上での距離で判断する
+		Vector2 reticleScreenPos;
+		//Vector2に変換
+		reticleScreenPos = ConvWorldPosToScreenPos(m_reticlePos.ToDxLib());
+		//ロックオン可能な場所も同様にV2に変換
+		Vector2 lockableScreenPos;
+		lockableScreenPos = ConvWorldPosToScreenPos(lockablePos.ToDxLib());
+
+		//スクリーン上でのレティクルからこの敵までのベクトル
+		Vector2 reticleToEnemy = lockableScreenPos - reticleScreenPos;
 		float distance = reticleToEnemy.Length();//その距離
 		if (distance < minDistance)
 		{
@@ -134,6 +145,8 @@ void TargetManager::Update()
 		m_pFocusTarget = pNearestCandidate;
 		//フォーカス中とする
 			m_isForcus = true;
+		//ロックオンの音を鳴らす
+		m_pPlayer.lock()->GetSoundManager().lock()->Play(SoundManager::SoundType::LockOn);
 	}
 }
 

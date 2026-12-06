@@ -33,7 +33,8 @@ namespace
 	//選択肢の並びの中心の高さ
 	constexpr float select_center_pos_ratio_y = 0.53f;
 	//選択肢の並びの間隔
-	constexpr float select_spacing = 0.2f;
+	//(3つ並んだときに背景の枠からはみ出さないように詰めている)
+	constexpr float select_spacing = 0.17f;
 
 	//決定キーの遷移先に切り替わるまでのフレーム数
 	constexpr float scene_change_frame = 60.0f;
@@ -109,7 +110,8 @@ namespace
 	constexpr double decide_graph_scale = 0.45;
 
 	//選択肢画像のサイズ
-	constexpr double select_graph_scale = 1.2;
+	//(3つ並んだときに背景の枠に収まる大きさ)
+	constexpr double select_graph_scale = 1.0;
 	//選択肢の背景画像のサイズ
 	constexpr double background_graph_scale = 2.5;
 
@@ -330,10 +332,12 @@ void ClearScene::Update()
 			{
 				//選択肢の最大数で割った余りを取ることで、
 				//選択肢の範囲内に収める
+				//(足す数と割る数は同じ選択肢の数にする。最後のステージでは選択肢が1つ少ないため)
+				int selectCount = GetSelectCount();
 				m_selectIndex =
 					static_cast<ClearSelect>(
-						(static_cast<int>(m_selectIndex) - 1 + static_cast<int>(ClearSelect::SelectMax)) %
-						GetSelectCount());
+						(static_cast<int>(m_selectIndex) - 1 + selectCount) %
+						selectCount);
 				//選択音を鳴らす
 				m_pSoundManager->Play(SoundManager::SoundType::OnCursor);
 			}

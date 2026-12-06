@@ -15,8 +15,8 @@ public:
 	bool IsRolling() const { return m_isStartRolling; }
 
 private:
-	//ロール方向に合わせてバレルロールのエフェクトを再生する
-	void PlayRollEffect();
+	//ロール方向に合わせてバレルロールのエフェクトを再生して、音を鳴らす
+	void PlayRollEffectAndSound();
 	//プレイヤーの回転を下に行くほど上に補正する
 	void AddLowTilt(std::shared_ptr<Player>& pPlayer, float& targetAngle);
 

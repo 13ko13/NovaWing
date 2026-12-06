@@ -42,6 +42,11 @@ void EnemyBase::TakeDamage(int damage)
 		m_pEffectManager.lock()->PlayOneShot(
 			ResourceLoader::EffectID::FloatingDeath, m_pos);
 	}
+	//まだ倒れていなければ、当たったことが分かる音を鳴らす
+	else
+	{
+		m_pSoundManager.lock()->Play(SoundManager::SoundType::EnemyHit);
+	}
 }
 
 void EnemyBase::OnEnemyDead()

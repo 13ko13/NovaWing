@@ -221,9 +221,9 @@ void TutorialUI::Update()
 	}
 }
 
-void TutorialUI::OnStart(const std::wstring& taskText)
+bool TutorialUI::OnStart(const std::wstring& taskText)
 {
-	if (m_taskDrawState != TaskDrawState::Hide) return;
+	if (m_taskDrawState != TaskDrawState::Hide) return false;
 
 	m_slideAnimFrame = 0;
 
@@ -234,6 +234,8 @@ void TutorialUI::OnStart(const std::wstring& taskText)
 	//文字の幅を測る
 	m_textWidth = GetDrawStringWidthToHandle(
 		m_taskText.c_str(), static_cast<int>(m_taskText.size()), m_taskFontHandle);
+
+	return true;
 }
 
 void TutorialUI::OnSuccess()

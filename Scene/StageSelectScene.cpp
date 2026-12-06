@@ -193,7 +193,9 @@ void StageSelectScene::Update()
 	if (input.IsTriggered(InputEvent::ok))
 	{
 		//決定音を鳴らす
-		if (pSound) pSound->Play(SoundManager::SoundType::Decision, false, true);
+		//タイトルで鳴らした決定音がまだ鳴っていることがあるので、重ねない指定(isOnce)はせず頭から鳴らし直す
+		//(二重の決定はm_isDecidedで防いでいる)
+		if (pSound) pSound->Play(SoundManager::SoundType::Decision);
 
 		m_isDecided = true;
 

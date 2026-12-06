@@ -7,6 +7,7 @@
 #include "Game/Collision/CapsuleShape.h"
 #include "Manager/EffectManager.h"
 #include "Manager/DebugManager.h"
+#include "Manager/SoundManager.h"
 
 namespace
 {
@@ -416,6 +417,8 @@ void GunshipBossNetState::UpdateNetReady()
 		StopWarningEffects();
 		//本番用のエフェクトを全部再生
 		PlayLaserEffects();
+		//網を出す音を鳴らす
+		m_pBoss.lock()->GetSoundManager().lock()->Play(SoundManager::SoundType::GunshipNet);
 	}
 }
 

@@ -5,6 +5,7 @@
 #include "Game/Collision/ChargeExplosionCollider.h"
 #include "Manager/DebugManager.h"
 #include "Game/GameObjects/Actors/Character/Enemy/EnemyBase.h"
+#include "Manager/SoundManager.h"
 
 namespace
 {
@@ -33,9 +34,11 @@ ChargeBullet::ChargeBullet(
 	int attackPower,
 	std::weak_ptr<EnemyBase> pTarget,
 	std::weak_ptr<CameraBase> pCamera,
-	std::weak_ptr<EffectManager> pEffectManager):
+	std::weak_ptr<EffectManager> pEffectManager,
+	std::weak_ptr<SoundManager> pSoundManager):
 	BulletBase(pos,vel,attackPower,radius,pCamera,ColliderTag::ChargeBullet,pEffectManager),
-	m_pTarget(pTarget)
+	m_pTarget(pTarget),
+	m_pSoundManager(pSoundManager)
 {
 	m_speed = vel.Length();
 
@@ -155,7 +158,9 @@ void ChargeBullet::OnHitEnemy(ColliderTag hitTag)
 		//1フレームだけ爆発の球を更新する
 		m_pExplosionSphere->Update(m_pos, explosion_radius);
 		//爆発エフェクトを出す
-		m_pEffectManager.lock()->PlayOneShot(ResourceLoader::EffectID::ChargeExplosion, m_pos);	
+		m_pEffectManager.lock()->PlayOneShot(ResourceLoader::EffectID::ChargeExplosion, m_pos);
+		//爆発音を鳴らす
+		m_pSoundManager.lock()->Play(SoundManager::SoundType::ChargeExplosion);
 	}
 }
 

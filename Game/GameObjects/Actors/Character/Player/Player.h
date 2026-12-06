@@ -97,6 +97,8 @@ public:
 
 	//エフェクトマネージャーを取得
 	std::weak_ptr<EffectManager> GetEffectManager() const { return m_pEffectManager; }
+	//サウンドマネージャーを取得
+	std::weak_ptr<SoundManager> GetSoundManager() const { return m_pSoundManager; }
 
 	//今宙返り中かどうかを返す
 	bool IsSomersault() const;

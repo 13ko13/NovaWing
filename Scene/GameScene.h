@@ -85,8 +85,6 @@ private:
 
 	//ボスが出現したか
 	bool m_isAppearBoss = false;
-	//ボスBGMに切り替え済みか
-	bool m_isChangedToBossBGM = false;
 	//ボス死亡時のBGMフェードアウト済みか
 	bool m_isBossDeathBGMFadeOut = false;
 	//ボス登場ムービーを描画するか

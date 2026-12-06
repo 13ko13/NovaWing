@@ -374,7 +374,7 @@ void GunshipBoss::TakeDamage(int damage)
 	m_health -= damage;
 
 	//被弾音を鳴らす
-	m_pSoundManager.lock()->Play(SoundManager::SoundType::BossDamage);
+	m_pSoundManager.lock()->Play(SoundManager::SoundType::GunshipBossDamage);
 
 	//弱点に当たった時のみ赤くするエフェクトを出し始める
 	StartDamageEffect();

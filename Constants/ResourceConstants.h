@@ -404,11 +404,47 @@ namespace
 	constexpr const wchar_t* enemy_shoot_se_path = L"Data/Sounds/Game/EnemyShoot.mp3";
 	//浮遊敵がactiveになるときの音
 	constexpr const wchar_t* floating_boot_se_path = L"Data/Sounds/Game/Floating/EnemyBoot.mp3";
+	//雑魚に弾が当たった(倒していない)時の音
+	constexpr const wchar_t* enemy_hit_se_path = L"Data/Sounds/Game/Not_Die_Hit.mp3";
+
+	//チャージショットの爆発音
+	constexpr const wchar_t* charge_explosion_se_path = L"Data/Sounds/Game/Player/Charge_Exprosion.mp3";
+	//横回転(バレルロール)の音
+	constexpr const wchar_t* barrel_roll_se_path = L"Data/Sounds/Game/Player/BarrelRoll.mp3";
+	//カウンター成功の音
+	constexpr const wchar_t* counter_success_se_path = L"Data/Sounds/Game/Player/Succes_Counter.mp3";
+	//カウンター中のスローの音
+	constexpr const wchar_t* counter_slow_se_path = L"Data/Sounds/Game/Player/Slow.mp3";
+	//ロックオンの音
+	constexpr const wchar_t* lock_on_se_path = L"Data/Sounds/Game/Player/Rock_On.mp3";
+
+	//2ステージ目のボスのロケット発射音
+	constexpr const wchar_t* gunship_rocket_se_path = L"Data/Sounds/Game/GunshipBoss/Gunship_Boss_Rocket.mp3";
+	//2ステージ目のボスの網の音
+	constexpr const wchar_t* gunship_net_se_path = L"Data/Sounds/Game/GunshipBoss/Gunship_Boss_Net.mp3";
+	//2ステージ目のボスの扉が閉まる音
+	constexpr const wchar_t* gunship_shutter_se_path = L"Data/Sounds/Game/GunshipBoss/Gunship_Boss_Shatter.mp3";
+	//2ステージ目のボスの扉が閉まりきった時の衝撃音
+	constexpr const wchar_t* gunship_shutter_slam_se_path = L"Data/Sounds/Game/GunshipBoss/Shatter_Impact.mp3";
+	//2ステージ目のボスの移動音
+	constexpr const wchar_t* gunship_move_se_path = L"Data/Sounds/Game/GunshipBoss/Gunship_Boss_Move.mp3";
+
+	//WARNINGの音
+	constexpr const wchar_t* warning_se_path = L"Data/Sounds/Game/WARNING.mp3";
+	//雨の音(2ステージ目)
+	constexpr const wchar_t* rain_se_path = L"Data/Sounds/Game/Rain.mp3";
+
+	//チュートリアルの課題が出た時の音
+	constexpr const wchar_t* tutorial_task_appear_se_path = L"Data/Sounds/Game/Tutorial/Tutorial_Pop.mp3";
+	//チュートリアルの課題に成功した時の音
+	constexpr const wchar_t* tutorial_task_success_se_path = L"Data/Sounds/Game/Tutorial/Tutorial_Success.mp3";
+	//チュートリアルのメッセージが出た時の音
+	constexpr const wchar_t* tutorial_message_se_path = L"Data/Sounds/Game/Tutorial/Tutorial_Message.mp3";
 
 	//ゲームBGM
 	constexpr const wchar_t* game_bgm_path = L"Data/Sounds/Game/GameBGM.mp3";
 	//ボスBGM
-	constexpr const wchar_t* boss_bgm_path = L"Data/Sounds/Game/BossBGM.mp3";
+	constexpr const wchar_t* boss_bgm_path = L"Data/Sounds/Game/Boss1_BGM.mp3";
 
 	//リザルトBGM
 	constexpr const wchar_t* result_bgm_path = L"Data/Sounds/Result/ResultBGM.mp3";

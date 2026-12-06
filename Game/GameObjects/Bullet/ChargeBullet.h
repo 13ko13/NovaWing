@@ -4,6 +4,7 @@
 class CameraBase;
 class ChargeExplosionCollider;
 class EnemyBase;
+class SoundManager;
 class ChargeBullet : public BulletBase
 {
 public:
@@ -13,7 +14,8 @@ public:
 		int attackPower,
 		std::weak_ptr<EnemyBase> pTarget,
 		std::weak_ptr<CameraBase> pCamera,
-		std::weak_ptr<EffectManager> pEffectManager);
+		std::weak_ptr<EffectManager> pEffectManager,
+		std::weak_ptr<SoundManager> pSoundManager);
 	~ChargeBullet();
 
 	void Update() override;//更新処理
@@ -36,6 +38,8 @@ public:
 private:
 	//ターゲットのオブジェクト
 	std::weak_ptr<EnemyBase> m_pTarget;
+	//爆発音を鳴らすための音のマネージャー
+	std::weak_ptr<SoundManager> m_pSoundManager;
 
 	//受け取った弾の速度を保存しておく
 	float m_speed = 0.0f;

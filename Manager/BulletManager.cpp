@@ -8,8 +8,10 @@
 #include "Game/GameObjects/Bullet/SpiralBullet.h"
 #include "Game/GameObjects/Bullet/RocketBullet.h"
 
-BulletManager::BulletManager(std::weak_ptr<EffectManager> pEffectManager) :
-	m_pEffectManager(pEffectManager)
+BulletManager::BulletManager(std::weak_ptr<EffectManager> pEffectManager,
+	std::weak_ptr<SoundManager> pSoundManager) :
+	m_pEffectManager(pEffectManager),
+	m_pSoundManager(pSoundManager)
 {
 }
 
@@ -79,7 +81,7 @@ void BulletManager::CreateBullet(const BulletType bulletType, const Vector3& pos
 		//チャージ弾はターゲットを受け取る必要がある
 		std::shared_ptr<ChargeBullet> pBullet =
 			std::make_shared<ChargeBullet>(
-				pos, vel, attackPower, pTarget, pCamera, m_pEffectManager);
+				pos, vel, attackPower, pTarget, pCamera, m_pEffectManager, m_pSoundManager);
 
 		///初期化
 		pBullet->Init();

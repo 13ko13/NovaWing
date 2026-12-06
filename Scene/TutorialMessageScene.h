@@ -2,12 +2,15 @@
 
 #include "Scene.h"
 #include <string>
+#include <memory>
 
+class SoundManager;
 class TutorialMessageScene : public Scene
 {
 public:
 	TutorialMessageScene(SceneController& controller,
-		const std::wstring& hintText);
+		const std::wstring& hintText,
+		std::weak_ptr<SoundManager> pSoundManager);
 	virtual ~TutorialMessageScene();
 
 	//初期化
@@ -31,4 +34,7 @@ private:
 
 	//経過フレーム用
 	int m_frame = 0;
+
+	//メッセージの音を鳴らすための音のマネージャー(ゲームシーンのものを借りる)
+	std::weak_ptr<SoundManager> m_pSoundManager;
 };

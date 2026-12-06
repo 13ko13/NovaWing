@@ -26,6 +26,14 @@ public:
 	bool operator==(const Vector2& val)const;///等価比較
 	VECTOR ToDxLib() const;//DxLibのVECTOR型に変換する
 
+	//DXlibのVECTOR型を代入できるようにする
+	Vector2& operator=(const VECTOR& v)
+	{
+		x = v.x;
+		y = v.y;
+		return *this;
+	}
+
 	//Easing関数
 	//勉強用
 	//なぜstaticを付ける必要があるのか？→staticを付けなかったら、

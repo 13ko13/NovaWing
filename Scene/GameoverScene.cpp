@@ -5,6 +5,7 @@
 #include "Manager/InputManager.h"
 #include "SceneController.h"
 #include "GameScene.h"
+#include "TitleScene.h"
 #include "Main/Application.h"
 #include "Manager/ResourceLoader.h"
 #include "Utility/GraphShaderDraw.h"
@@ -31,8 +32,8 @@ namespace
 
 	//リトライ選択肢の位置
 	const Vector2 retry_ratio = Vector2(0.5f, 0.43f);//画面に対してどのあたりにしたいか
-	//ゲーム終了選択肢の位置
-	const Vector2 exit_game_ratio = Vector2(0.5f, 0.63f);//画面に対してどのあたりにしたいか
+	//タイトルに戻る選択肢の位置
+	const Vector2 back_title_ratio = Vector2(0.5f, 0.63f);//画面に対してどのあたりにしたいか
 
 	//カーソルが乗った時に何フレームで画像を切り替えるか
 	constexpr int wipe_max = 10;
@@ -141,10 +142,11 @@ void GameoverScene::Update()
 					m_controller,m_stageNo), scene_change_frame);
 			break;
 		}
-		case GameoverSelect::ExitGame:
+		case GameoverSelect::BackTitle:
 		{
-			//ゲームを終了する
-			Application::GetInstance().RequestExit();
+			//タイトルシーンに遷移する
+			m_controller.ChangeScene(
+				std::make_shared<TitleScene>(m_controller), scene_change_frame);
 			break;
 		}
 		}
@@ -210,12 +212,12 @@ void GameoverScene::Draw()
 
 	//リトライ選択肢画像
 	int retryHandle = loader.GetGraphic(ResourceLoader::GraphicID::ReTry);
-	//ゲーム終了選択肢画像
-	int exitGameHandle = loader.GetGraphic(ResourceLoader::GraphicID::GameEnd);
+	//タイトルに戻る選択肢画像
+	int backTitleHandle = loader.GetGraphic(ResourceLoader::GraphicID::BackTitle);
 	//カーソルが乗っているときのリトライ選択肢画像
 	int retryOnCursorHandle = loader.GetGraphic(ResourceLoader::GraphicID::ReTryOnCursor);
-	//カーソルが乗っているときのゲーム終了選択肢画像
-	int exitGameOnCursorHandle = loader.GetGraphic(ResourceLoader::GraphicID::GameEndOnCursor);
+	//カーソルが乗っているときのタイトルに戻る選択肢画像
+	int backTitleOnCursorHandle = loader.GetGraphic(ResourceLoader::GraphicID::BackTitleOnCursor);
 
 	//選択肢の描画
 	//開く演出中(openProgressが1未満)は、まだワイプを考慮せず
@@ -231,11 +233,11 @@ void GameoverScene::Draw()
 			uvMaxU,
 			uvMinU
 		);
-		//ゲーム終了選択肢を描画
+		//タイトルに戻る選択肢を描画
 		DrawGraphToShaderByCenter(
-			wsize.width * exit_game_ratio.x,
-			wsize.height * exit_game_ratio.y,
-			select_graph_scale * uiScale, exitGameHandle,
+			wsize.width * back_title_ratio.x,
+			wsize.height * back_title_ratio.y,
+			select_graph_scale * uiScale, backTitleHandle,
 			1.0f,
 			uvMaxU,
 			uvMinU
@@ -263,27 +265,27 @@ void GameoverScene::Draw()
 					m_wipeProgress[static_cast<int>(GameoverSelect::Retry)]
 				);
 			}
-			//ゲーム終了選択肢を描画
+			//タイトルに戻る選択肢を描画
 			DrawGraphToShaderByCenter(
-				wsize.width * exit_game_ratio.x,
-				wsize.height * exit_game_ratio.y,
-				select_graph_scale * uiScale, exitGameHandle,
+				wsize.width * back_title_ratio.x,
+				wsize.height * back_title_ratio.y,
+				select_graph_scale * uiScale, backTitleHandle,
 				1.0f
 			);
 			break;
 		}
-		case GameoverSelect::ExitGame:
+		case GameoverSelect::BackTitle:
 		{
-			//ゲーム終了のほうのワイプ進行度が0より大きければ
-			//ゲーム終了の方に進行度を適用する
-			if (m_wipeProgress[static_cast<int>(GameoverSelect::ExitGame)] > 0.0f)
+			//タイトルに戻るほうのワイプ進行度が0より大きければ
+			//タイトルに戻るほうに進行度を適用する
+			if (m_wipeProgress[static_cast<int>(GameoverSelect::BackTitle)] > 0.0f)
 			{
-				//ゲーム終了選択肢を描画
+				//タイトルに戻る選択肢を描画
 				DrawGraphToShaderByCenter(
-					wsize.width * exit_game_ratio.x,
-					wsize.height * exit_game_ratio.y,
-					select_graph_scale * uiScale, exitGameOnCursorHandle,
-					1.0f, m_wipeProgress[static_cast<int>(GameoverSelect::ExitGame)]
+					wsize.width * back_title_ratio.x,
+					wsize.height * back_title_ratio.y,
+					select_graph_scale * uiScale, backTitleOnCursorHandle,
+					1.0f, m_wipeProgress[static_cast<int>(GameoverSelect::BackTitle)]
 				);
 			}
 			//リトライ選択肢を描画

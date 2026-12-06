@@ -244,6 +244,32 @@ namespace
 		//リザルト
 		{ ResourceLoader::SoundID::DataAppear, data_appear_se_path },//カーテン演出音
 		{ ResourceLoader::SoundID::ScoreCount, score_count_se_path },//スコア加算音
+
+		//敵共通
+		{ ResourceLoader::SoundID::EnemyHit, enemy_hit_se_path },//弾が当たった(倒していない)時の音
+
+		//プレイヤー
+		{ ResourceLoader::SoundID::ChargeExplosion, charge_explosion_se_path },//チャージショットの爆発音
+		{ ResourceLoader::SoundID::BarrelRoll, barrel_roll_se_path },//横回転の音
+		{ ResourceLoader::SoundID::CounterSuccess, counter_success_se_path },//カウンター成功の音
+		{ ResourceLoader::SoundID::CounterSlow, counter_slow_se_path },//カウンター中のスローの音
+		{ ResourceLoader::SoundID::LockOn, lock_on_se_path },//ロックオンの音
+
+		//2ステージ目のボス
+		{ ResourceLoader::SoundID::GunshipRocket, gunship_rocket_se_path },//ロケット発射音
+		{ ResourceLoader::SoundID::GunshipNet, gunship_net_se_path },//網の音
+		{ ResourceLoader::SoundID::GunshipShutter, gunship_shutter_se_path },//扉が閉まる音
+		{ ResourceLoader::SoundID::GunshipShutterSlam, gunship_shutter_slam_se_path },//扉が閉まりきった時の衝撃音
+		{ ResourceLoader::SoundID::GunshipMove, gunship_move_se_path },//移動音
+
+		//ゲーム全体
+		{ ResourceLoader::SoundID::Warning, warning_se_path },//WARNINGの音
+		{ ResourceLoader::SoundID::Rain, rain_se_path },//雨の音
+
+		//チュートリアル
+		{ ResourceLoader::SoundID::TutorialTaskAppear, tutorial_task_appear_se_path },//課題が出た時の音
+		{ ResourceLoader::SoundID::TutorialTaskSuccess, tutorial_task_success_se_path },//課題に成功した時の音
+		{ ResourceLoader::SoundID::TutorialMessage, tutorial_message_se_path },//メッセージが出た時の音
 	};
 
 	//エフェクトの読み込みに必要な情報
@@ -616,7 +642,12 @@ void ResourceLoader::InitSceneResources()
 		SoundID::NormalShoot, SoundID::Brake, SoundID::Boost,
 		SoundID::BossMove, SoundID::BossDeath, SoundID::BossDamage, SoundID::BossRecovery,
 		SoundID::BossBeam, SoundID::BossSummon, SoundID::EnemyShoot,
-		SoundID::FloatingBoot, SoundID::EnemyDeath, SoundID::OnCursor
+		SoundID::FloatingBoot, SoundID::EnemyDeath, SoundID::OnCursor,
+		SoundID::EnemyHit, SoundID::ChargeExplosion, SoundID::BarrelRoll,
+		SoundID::CounterSuccess, SoundID::CounterSlow, SoundID::LockOn,
+		SoundID::GunshipRocket, SoundID::GunshipNet, SoundID::GunshipShutter, SoundID::GunshipShutterSlam, SoundID::GunshipMove,
+		SoundID::Warning, SoundID::Rain,
+		SoundID::TutorialTaskAppear, SoundID::TutorialTaskSuccess, SoundID::TutorialMessage
 	};
 	game.fonts = { FontID::Message, FontID::Task };
 	m_sceneResources[SceneID::Game] = game;
@@ -641,7 +672,7 @@ void ResourceLoader::InitSceneResources()
 	SceneResources gameover;
 	gameover.graphics = {
 		GraphicID::SelectBackGround, GraphicID::ReTry, GraphicID::ReTryOnCursor,
-		GraphicID::GameEnd, GraphicID::GameEndOnCursor,
+		GraphicID::BackTitle, GraphicID::BackTitleOnCursor,
 		GraphicID::ButtonA, GraphicID::DecideText
 	};
 	gameover.sounds = { SoundID::GameoverBGM, SoundID::OnCursor, SoundID::Decision };

@@ -21,7 +21,7 @@ private:
 	enum class GameoverSelect
 	{
 		Retry,//リトライ
-		ExitGame,//ゲーム終了
+		BackTitle,//タイトルに戻る
 
 		SelectMax,//選択肢の最大数
 	};

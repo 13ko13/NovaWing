@@ -8,6 +8,7 @@
 #include "Utility/ModelAnimator.h"
 #include "GunshipBossRocketState.h"
 #include "GunshipBossShutterState.h"
+#include "Manager/SoundManager.h"
 
 namespace
 {
@@ -194,6 +195,9 @@ void GunshipBossMoveState::StartMove()
 	//移動する準備を行う
 	m_isMoving = true;
 	m_frame = 0;
+
+	//移動の音を鳴らす
+	m_pBoss.lock()->GetSoundManager().lock()->Play(SoundManager::SoundType::GunshipMove);
 }
 
 void GunshipBossMoveState::Draw()

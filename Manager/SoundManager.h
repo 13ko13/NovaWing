@@ -33,6 +33,7 @@ public:
 		BossSummon,//ボスの雑魚召喚音
 		BossRecovery,//ボスの無敵シールド被弾音
 		BossDamage,//ボスの被弾音
+		GunshipBossDamage,//2ステージ目のボスの被弾音(音はBossDamageと同じで、音量だけ大きい)
 		BossDeath,//ボスの死亡音
 		BossQuake,//ボス出現前の地震音
 
@@ -52,6 +53,32 @@ public:
 		//リザルト
 		DataAppear,//カーテン演出音
 		ScoreCount,//スコア加算音
+
+		//敵共通
+		EnemyHit,//弾が当たった(倒していない)時の音
+
+		//プレイヤー
+		ChargeExplosion,//チャージショットの爆発音
+		BarrelRoll,//横回転(バレルロール)の音
+		CounterSuccess,//カウンター成功の音
+		CounterSlow,//カウンター中のスローの音
+		LockOn,//ロックオンの音
+
+		//2ステージ目のボス
+		GunshipRocket,//ロケット発射音
+		GunshipNet,//網の音
+		GunshipShutter,//扉が閉まる音
+		GunshipShutterSlam,//扉が閉まりきった時の衝撃音
+		GunshipMove,//移動音
+
+		//ゲーム全体
+		Warning,//WARNINGの音
+		Rain,//雨の音(2ステージ目)
+
+		//チュートリアル
+		TutorialTaskAppear,//課題が出た時の音
+		TutorialTaskSuccess,//課題に成功した時の音
+		TutorialMessage,//メッセージが出た時の音
 	};
 
 public:

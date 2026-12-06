@@ -171,7 +171,9 @@ void TutorialController::Update()
 		if (m_appearNextStepFrame < wait_next_step_frame) break;
 
 		//チュートリアルメッセージシーンをPushする
-		m_controller.PushScene(std::make_shared<TutorialMessageScene>(m_controller, m_steps[m_stepIndex].message));
+		//(メッセージの音を鳴らすので、プレイヤーの音のマネージャーを渡す)
+		m_controller.PushScene(std::make_shared<TutorialMessageScene>(
+			m_controller, m_steps[m_stepIndex].message, pPlayer->GetSoundManager()));
 		//ステートの変更
 		m_stepState = StepState::Trying;
 		//カウンターリセット
@@ -216,12 +218,18 @@ void TutorialController::Update()
 
 		//タスクを表示させる(UI)
 		//表示中なら UI 側で無視される
-		m_tutorialUI->OnStart(m_steps[m_stepIndex].taskText);
+		//表示を始めたときだけ課題が出た音を鳴らす
+		if (m_tutorialUI->OnStart(m_steps[m_stepIndex].taskText))
+		{
+			pPlayer->GetSoundManager().lock()->Play(SoundManager::SoundType::TutorialTaskAppear);
+		}
 		//タスクが終了していたら成功ステートに遷移
 		if (isCleared)
 		{
 			m_stepState = StepState::Success;
 			m_tutorialUI->OnSuccess();
+			//課題に成功した音を鳴らす
+			pPlayer->GetSoundManager().lock()->Play(SoundManager::SoundType::TutorialTaskSuccess);
 		}
 	}
 

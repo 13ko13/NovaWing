@@ -362,6 +362,11 @@ void WormEnemy::TakeDamage(int damage)
 		//死亡待機状態にする
 		m_isDying = true;
 	}
+	//まだ倒れていなければ、当たったことが分かる音を鳴らす
+	else
+	{
+		m_pSoundManager.lock()->Play(SoundManager::SoundType::EnemyHit);
+	}
 }
 
 std::vector<std::shared_ptr<SphereShape>> WormEnemy::GetCollisionSpheres() const
