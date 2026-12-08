@@ -365,6 +365,8 @@ void SpiderBoss::OnHitInvincibleCol(const Position3& effectPos, const int attack
 	//ボスを回復させる
 	//食らったダメージの5分の1回復する
 	m_health += static_cast<int>(static_cast<float>(attackPower) * recovery_rate);
+	//回復しても最大HPを超えないようにする
+	m_health = std::clamp(m_health, 0, GetMaxHealth());
 
 	//回復音を鳴らす
 	m_pSoundManager.lock()->Play(SoundManager::SoundType::BossRecovery);
