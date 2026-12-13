@@ -55,6 +55,10 @@ private:
 	void SpawnTaskEnemies(const Player& player);
 	//タスク用の敵がすべていなくなったか
 	bool IsDeadAllTaskEnemies() const;
+	//今のステップのメッセージ(チャージショットの撃ち方の設定に合わせる)
+	const std::wstring& GetCurrentMessage() const;
+	//今のステップのタスクの文字(チャージショットの撃ち方の設定に合わせる)
+	const std::wstring& GetCurrentTaskText() const;
 
 private:
 
@@ -80,6 +84,8 @@ private:
 	{
 		std::wstring message;
 		std::wstring taskText;
+		std::wstring pressAgainMessage;//チャージショットが「もう一度押して撃つ」設定の時のメッセージ(空なら普段と同じ)
+		std::wstring pressAgainTaskText;//チャージショットが「もう一度押して撃つ」設定の時のタスクの文字(空なら普段と同じ)
 		TaskType taskType;
 		std::vector<SpawnData> spawnData;//敵の数ぶんのデータ
 	};

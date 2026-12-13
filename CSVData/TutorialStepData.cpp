@@ -17,4 +17,6 @@ void TutorialStepData::Conversion()
 	m_message = m_data[GetColumnIndex(L"message")];
 	m_taskText = m_data[GetColumnIndex(L"taskText")];
 	m_taskType = m_data[GetColumnIndex(L"taskType")];
+	m_pressAgainMessage = m_data[GetColumnIndex(L"pressAgainMessage")];
+	m_pressAgainTaskText = m_data[GetColumnIndex(L"pressAgainTaskText")];
 }

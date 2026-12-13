@@ -14,6 +14,7 @@
 #include "Manager/CSVDataLoader.h"
 #include "CSVData/TutorialStepData.h"
 #include "CSVData/TutorialEnemyData.h"
+#include "Manager/SettingManager.h"
 
 namespace
 {
@@ -51,7 +52,7 @@ namespace
 		}
 		else
 		{
-			
+
 			assert(false && "登録されていないタスクです。");
 			return TutorialController::TaskType::None;
 		}
@@ -107,6 +108,8 @@ TutorialController::TutorialController(
 		StepData step;
 		step.message = csvStep.GetMessageText();
 		step.taskText = csvStep.GetTaskText();
+		step.pressAgainMessage = csvStep.GetPressAgainMessageText();
+		step.pressAgainTaskText = csvStep.GetPressAgainTaskText();
 		step.taskType = ToTaskType(csvStep.GetTaskType());//文字列からtaskTypeに変換
 		//spawnDataはTutorialEnemy.csvを読み込むときに入れる
 
@@ -173,7 +176,7 @@ void TutorialController::Update()
 		//チュートリアルメッセージシーンをPushする
 		//(メッセージの音を鳴らすので、プレイヤーの音のマネージャーを渡す)
 		m_controller.PushScene(std::make_shared<TutorialMessageScene>(
-			m_controller, m_steps[m_stepIndex].message, pPlayer->GetSoundManager()));
+			m_controller, GetCurrentMessage(), pPlayer->GetSoundManager()));
 		//ステートの変更
 		m_stepState = StepState::Trying;
 		//カウンターリセット
@@ -219,7 +222,7 @@ void TutorialController::Update()
 		//タスクを表示させる(UI)
 		//表示中なら UI 側で無視される
 		//表示を始めたときだけ課題が出た音を鳴らす
-		if (m_tutorialUI->OnStart(m_steps[m_stepIndex].taskText))
+		if (m_tutorialUI->OnStart(GetCurrentTaskText()))
 		{
 			pPlayer->GetSoundManager().lock()->Play(SoundManager::SoundType::TutorialTaskAppear);
 		}
@@ -307,6 +310,30 @@ bool TutorialController::IsDeadAllTaskEnemies() const
 	}
 
 	return true;
+}
+
+const std::wstring& TutorialController::GetCurrentMessage() const
+{
+	const StepData& step = m_steps[m_stepIndex];
+	//「もう一度押して撃つ」設定で、専用のメッセージがあればそれを使う
+	if (SettingManager::GetInstance().GetChargeShootType() == SettingManager::ChargeShootType::PressAgain &&
+		!step.pressAgainMessage.empty())
+	{
+		return step.pressAgainMessage;
+	}
+	return step.message;
+}
+
+const std::wstring& TutorialController::GetCurrentTaskText() const
+{
+	const StepData& step = m_steps[m_stepIndex];
+	//「もう一度押して撃つ」設定で、専用のタスクの文字があればそれを使う
+	if (SettingManager::GetInstance().GetChargeShootType() == SettingManager::ChargeShootType::PressAgain &&
+		!step.pressAgainTaskText.empty())
+	{
+		return step.pressAgainTaskText;
+	}
+	return step.taskText;
 }
 
 bool TutorialController::IsTaskCleared(const Player& player) const

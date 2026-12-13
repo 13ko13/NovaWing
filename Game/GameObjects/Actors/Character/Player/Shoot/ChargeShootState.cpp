@@ -9,15 +9,16 @@
 #include "Manager/EffectManager.h"
 #include "NormalShootState.h"
 #include "Manager/TargetManager.h"
+#include "Manager/SettingManager.h"
 
 namespace
 {
 	// チャージ完了と判定する秒数
 	constexpr int charge_comp_frame = 20;
-	// 弾の速度
-	constexpr float move_speed = 60.0f;
-	// 攻撃力
-	constexpr int attack_power = 10;
+	// 溜めきる前に離した時の通常弾の速度
+	constexpr float normal_bullet_speed = 60.0f;
+	// 溜めきる前に離した時の通常弾の攻撃力
+	constexpr int normal_bullet_attack_power = 10;
 	// チャージ完了エフェクトを出す前後位置のオフセット
 	constexpr float effect_offset_z = 200.0f;
 
@@ -33,7 +34,7 @@ ChargeShootState::ChargeShootState(
 	std::weak_ptr<BulletManager> pBulletManager,
 	std::weak_ptr<SoundManager> pSoundManager,
 	std::weak_ptr<TargetManager> pTargetManager) :
-	IShootState(pPlayer, pBulletManager, pSoundManager,pTargetManager),
+	IShootState(pPlayer, pBulletManager, pSoundManager, pTargetManager),
 	m_effectScale(first_effect_scale)
 {
 }
@@ -54,7 +55,7 @@ void ChargeShootState::Exit()
 	// チャージ中の音を止める
 	m_pSoundManager.lock()->Stop(SoundManager::SoundType::Charging);
 	// チャージ完了音も止める
-	m_pSoundManager.lock()->Stop(SoundManager::SoundType::ChargeComplete); 
+	m_pSoundManager.lock()->Stop(SoundManager::SoundType::ChargeComplete);
 }
 
 void ChargeShootState::Update()
@@ -103,41 +104,83 @@ void ChargeShootState::Update()
 		if (m_effectScale.x == 0.0f)
 		{
 			// ノーマルステートに戻す
-			ChangeState(std::make_shared<NormalShootState>(m_pPlayer, m_pBulletManager, m_pSoundManager,m_pTargetManager));
+			ChangeNormalState();
 		}
 	}
 
-	// もしボタンを離したときにチャージ未完了フレームだったら
 	if (input.IsReleased(InputEvent::shoot))
 	{
-		if (m_chargeFrame < charge_comp_frame)
-		{
-			// 通常弾を発射して、ノーマルステートに戻す
-			// BulletManagerに通常弾の発射を依頼する
-			std::shared_ptr<BulletManager> pBulletManager = m_pBulletManager.lock(); // 一時的にshared_ptrに変換
-			std::shared_ptr<Player> pPlayer = m_pPlayer.lock();						 // 一時的にshared_ptrに変換
-			const Vector3 pos = pPlayer->GetPos();									 // プレイヤーの位置
-			const Vector3 vel = -pPlayer->GetForward() * move_speed;				 // 速度
-
-			pBulletManager->CreateBullet(
-				BulletManager::BulletType::PlayerBullet,
-				pos, vel, attack_power, pPlayer->GetCamera());
-
-			// 発射音を鳴らす
-			m_pSoundManager.lock()->Play(SoundManager::SoundType::NormalShoot);
-
-			// ノーマルステートに戻す
-			ChangeState(std::make_shared<NormalShootState>(m_pPlayer, m_pBulletManager, m_pSoundManager,m_pTargetManager));
-		}
-		// 完了していたら
-		else
-		{
-			// エフェクトは待機ステートが引き続き使う
-			m_isEffectHandedOver = true;
-			// チャージショット待機ステートに遷移する
-			ChangeState(std::make_shared<ChargeReadyState>(m_pPlayer, m_pBulletManager, m_pSoundManager,m_pTargetManager));
-		}
+		//撃つボタンを離したとき
+		OnReleaseShootButton();
 	}
+}
+
+void ChargeShootState::OnReleaseShootButton()
+{
+	// もしボタンを離したときにチャージ未完了フレームだったら
+	if (m_chargeFrame < charge_comp_frame)
+	{
+		// 通常弾を発射する
+		FireNormalBullet();
+
+		// ノーマルステートに戻す
+		ChangeNormalState();
+
+		return;
+	}
+
+	// 完了していたら
+	SettingManager::ChargeShootType type = SettingManager::GetInstance().GetChargeShootType();
+	//現在のチャージショットの撃ち方によって処理を分ける
+	if (type == SettingManager::ChargeShootType::Release)
+	{
+		//離して撃つ設定の場合はすぐに弾を出す
+		FireChargeBullet();
+
+		// ノーマルステートに戻す
+		ChangeNormalState();
+
+		return;
+	}
+
+	//この処理まで到達する場合は撃つボタンをもう一度押す設定の場合
+	// エフェクトは待機ステートが引き続き使う
+	m_isEffectHandedOver = true;
+	// チャージショット待機ステートに遷移する
+	ChangeState(
+		std::make_shared<ChargeReadyState>(
+			m_pPlayer, m_pBulletManager,
+			m_pSoundManager, m_pTargetManager
+		)
+	);
+}
+
+void ChargeShootState::ChangeNormalState()
+{
+	ChangeState(
+		std::make_shared<NormalShootState>(
+			m_pPlayer,
+			m_pBulletManager,
+			m_pSoundManager,
+			m_pTargetManager
+		)
+	);
+}
+
+void ChargeShootState::FireNormalBullet()
+{
+	// BulletManagerに通常弾の発射を依頼する
+	std::shared_ptr<BulletManager> pBulletManager = m_pBulletManager.lock(); // 一時的にshared_ptrに変換
+	std::shared_ptr<Player> pPlayer = m_pPlayer.lock();						 // 一時的にshared_ptrに変換
+	const Vector3 pos = pPlayer->GetPos();									 // プレイヤーの位置
+	const Vector3 vel = -pPlayer->GetForward() * normal_bullet_speed;		 // 速度
+
+	pBulletManager->CreateBullet(
+		BulletManager::BulletType::PlayerBullet,
+		pos, vel, normal_bullet_attack_power, pPlayer->GetCamera());
+
+	// 発射音を鳴らす
+	m_pSoundManager.lock()->Play(SoundManager::SoundType::NormalShoot);
 }
 
 void ChargeShootState::Enter()

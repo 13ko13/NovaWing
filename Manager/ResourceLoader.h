@@ -169,6 +169,10 @@ public:
 
 		BackGame,//ゲームに戻る
 		BackGameOnCursor,//カーソルが乗っているときのゲームに戻る
+		OptionRelease,//設定の選択肢(チャージ:離して撃つ)
+		OptionReleaseOnCursor,//カーソルが乗っているときの設定の選択肢(チャージ:離して撃つ)
+		OptionPressAgain,//設定の選択肢(チャージ:押し直して撃つ)
+		OptionPressAgainOnCursor,//カーソルが乗っているときの設定の選択肢(チャージ:押し直して撃つ)
 
 		WarningFrame,//WARNINGの枠
 		WarningText,//WARNINGの文字

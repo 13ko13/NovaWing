@@ -19,6 +19,9 @@ public:
 	void Enter() override;
 
 private:
+	//ノーマルステートに変更
+	void ChangeNormalState();
+private:
 	//チャージ中のプレイエフェクト
 	int m_chargingPlayEffectH = -1;
 

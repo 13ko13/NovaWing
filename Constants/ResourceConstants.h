@@ -178,6 +178,14 @@ namespace
 	constexpr const wchar_t* back_game_path = L"Data/Image/SelectFrame/Back_Game.png";
 	//カーソルが乗っているときのゲームに戻る選択肢の画像
 	constexpr const wchar_t* back_game_on_cursor_path = L"Data/Image/SelectFrame/Back_Game_OnCursor.png";
+	//設定の選択肢(チャージ:離して撃つ)の画像
+	constexpr const wchar_t* option_release_path = L"Data/Image/SelectFrame/Option_Release.png";
+	//カーソルが乗っているときの設定の選択肢(チャージ:離して撃つ)の画像
+	constexpr const wchar_t* option_release_on_cursor_path = L"Data/Image/SelectFrame/Option_Release_OnCursor.png";
+	//設定の選択肢(チャージ:押し直して撃つ)の画像
+	constexpr const wchar_t* option_press_again_path = L"Data/Image/SelectFrame/Option_PressAgain.png";
+	//カーソルが乗っているときの設定の選択肢(チャージ:押し直して撃つ)の画像
+	constexpr const wchar_t* option_press_again_on_cursor_path = L"Data/Image/SelectFrame/Option_PressAgain_OnCursor.png";
 	//WARNINGの枠
 	constexpr const wchar_t* warning_frame_path = L"Data/Image/Warning/Warning_Frame.png";
 	//WARNINGの文字

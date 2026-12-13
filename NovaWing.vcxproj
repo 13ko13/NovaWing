@@ -235,6 +235,7 @@
     <ClCompile Include="Main\main.cpp" />
     <ClCompile Include="Game\GameObjects\Actors\Character\Player\Player.cpp" />
     <ClCompile Include="Manager\InputManager.cpp" />
+    <ClCompile Include="Manager\SettingManager.cpp" />
     <ClCompile Include="Manager\DebugManager.cpp" />
     <ClCompile Include="Manager\ResourceLoader.cpp" />
     <ClCompile Include="Game\GameObjects\Actors\Character\Player\Movement\MovingState.cpp" />
@@ -411,6 +412,7 @@
     <ClInclude Include="Game\GameObjects\Actors\Character\Player\IPlayerState.h" />
     <ClInclude Include="Main\Application.h" />
     <ClInclude Include="Manager\InputManager.h" />
+    <ClInclude Include="Manager\SettingManager.h" />
     <ClInclude Include="Manager\DebugManager.h" />
     <ClInclude Include="Manager\ResourceLoader.h" />
     <ClInclude Include="Game\GameObjects\Actors\Character\Player\Movement\MovingState.h" />

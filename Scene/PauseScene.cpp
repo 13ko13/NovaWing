@@ -1,4 +1,5 @@
-﻿#include <DxLib.h>
+﻿#define NOMINMAX
+#include <DxLib.h>
 #include <algorithm>
 
 #include "PauseScene.h"
@@ -11,6 +12,7 @@
 #include "Scene/TitleScene.h"
 #include "Utility/GraphShaderDraw.h"
 #include "Manager/SoundManager.h"
+#include "Manager/SettingManager.h"
 
 namespace
 {
@@ -19,15 +21,19 @@ namespace
 	//選択肢の背景画像
 	constexpr float back_ground_ratio_x = 0.5f;//画面に対して横位置をどのあたりにしたいか
 	constexpr float back_ground_ratio_y = 0.5f;//画面に対して縦位置をどのあたりにしたいか
-	constexpr double back_ground_graph_scale = 1.5;//背景画像のサイズ
+	constexpr double back_ground_graph_scale = 1.8;//背景画像のサイズ
 	//背景の開く時間
 	constexpr int background_opne_max_frame = 15;
 	//サイズ
+	//(選択肢3つが背景の内側の黒い部分(画面の高さの約0.34〜0.70)に収まる大きさ)
 	constexpr double select_graph_scale = 0.8;
 	//ゲームに戻るの選択肢の場所
-	const Vector2 back_game_ratio = Vector2(0.5f, 0.45f);
+	const Vector2 back_game_ratio = Vector2(0.5f, 0.40f);
 	//タイトルに戻るの選択肢の場所
-	const Vector2 back_title_ratio = Vector2(0.5f, 0.6f);
+	const Vector2 back_title_ratio = Vector2(0.5f, 0.52f);
+	//設定の選択肢の場所
+	const Vector2 option_ratio = Vector2(0.5f, 0.64f);
+
 	//シェーダに渡すときに、早すぎるため倍率を低くする
 	constexpr float time_speed = 0.1f;
 	//ポーズ中の黒画像のアルファ
@@ -132,6 +138,12 @@ void PauseScene::Update()
 					m_controller), 60.0f);
 			break;
 		}
+		case Select::Option:
+		{
+			//チャージショットの撃ち方を切り替える(ポーズは閉じない)
+			SettingManager::GetInstance().ToggleChargeShootType();
+			break;
+		}
 		}
 
 	}
@@ -206,80 +218,75 @@ void PauseScene::Draw()
 		uvMinU
 	);
 
-	//ゲームに戻る選択肢画像
-	int backGameHandle = loader.GetGraphic(ResourceLoader::GraphicID::BackGame);
-	//タイトルに戻る選択肢画像
-	int backTitleHandle = loader.GetGraphic(ResourceLoader::GraphicID::BackTitle);
-	//カーソルが乗っているときのゲームに戻る選択肢画像
-	int backGameOnCursorHandle = loader.GetGraphic(ResourceLoader::GraphicID::BackGameOnCursor);
-	//カーソルが乗っているときのタイトルに戻る選択肢画像
-	int backTitleOnCursorHandle = loader.GetGraphic(ResourceLoader::GraphicID::BackTitleOnCursor);
+	//設定の選択肢は、今のチャージショットの撃ち方に合わせた画像にする
+	ResourceLoader::GraphicID optionID = ResourceLoader::GraphicID::OptionRelease;
+	ResourceLoader::GraphicID optionOnCursorID = ResourceLoader::GraphicID::OptionReleaseOnCursor;
+	if (SettingManager::GetInstance().GetChargeShootType() == SettingManager::ChargeShootType::PressAgain)
+	{
+		optionID = ResourceLoader::GraphicID::OptionPressAgain;
+		optionOnCursorID = ResourceLoader::GraphicID::OptionPressAgainOnCursor;
+	}
+
+	//選択肢ごとの場所と画像(Selectの順番に並べる)
+	struct SelectGraph
+	{
+		Vector2 posRatio;//画面に対する位置の割合
+		int handle;//普段の画像
+		int onCursorHandle;//カーソルが乗っているときの画像
+	};
+	const std::array<SelectGraph, static_cast<size_t>(Select::Max)> selectGraphs =
+	{
+		{
+			{ back_game_ratio,
+				loader.GetGraphic(ResourceLoader::GraphicID::BackGame),
+				loader.GetGraphic(ResourceLoader::GraphicID::BackGameOnCursor) },
+			{ back_title_ratio,
+				loader.GetGraphic(ResourceLoader::GraphicID::BackTitle),
+				loader.GetGraphic(ResourceLoader::GraphicID::BackTitleOnCursor) },
+			{ option_ratio,
+				loader.GetGraphic(optionID),
+				loader.GetGraphic(optionOnCursorID) },
+		}
+	};
 
 	//選択肢の描画
-	if (openProgress != 1.0f)
+	for (int i = 0; i < static_cast<int>(Select::Max); i++)
 	{
-		//ゲームに戻る選択肢を描画
-		DrawGraphToShaderByCenter(
-			wsize.width * back_game_ratio.x,
-			wsize.height * back_game_ratio.y,
-			select_graph_scale * uiScale, backGameHandle,
-			1.0f,
-			uvMaxU,
-			uvMinU
-		);
-		//タイトルに戻る選択肢を描画
-		DrawGraphToShaderByCenter(
-			wsize.width * back_title_ratio.x,
-			wsize.height * back_title_ratio.y,
-			select_graph_scale * uiScale, backTitleHandle,
-			1.0f,
-			uvMaxU,
-			uvMinU
-		);
-	}
-	else
-	{
-		switch (m_select)
+		const SelectGraph& graph = selectGraphs[i];
+		float centerX = wsize.width * graph.posRatio.x;
+		float centerY = wsize.height * graph.posRatio.y;
+
+		//背景が開いている途中は、背景と同じようにカーテンのように開く
+		if (openProgress != 1.0f)
 		{
-		case Select::BackGame:
+			DrawGraphToShaderByCenter(
+				centerX, centerY,
+				select_graph_scale * uiScale, graph.handle,
+				1.0f,
+				uvMaxU,
+				uvMinU
+			);
+		}
+		//カーソルが乗っている選択肢は、カーソルが乗っているときの画像をワイプで出す
+		else if (static_cast<Select>(i) == m_select)
 		{
-			if (m_wipeProgress[static_cast<int>(Select::BackGame)] > 0.0f)
+			if (m_wipeProgress[i] > 0.0f)
 			{
 				DrawGraphToShaderByCenter(
-					wsize.width * back_game_ratio.x,
-					wsize.height * back_game_ratio.y,
-					select_graph_scale * uiScale, backGameOnCursorHandle,
+					centerX, centerY,
+					select_graph_scale * uiScale, graph.onCursorHandle,
 					1.0f,
-					m_wipeProgress[static_cast<int>(Select::BackGame)]
+					m_wipeProgress[i]
 				);
 			}
-			DrawGraphToShaderByCenter(
-				wsize.width * back_title_ratio.x,
-				wsize.height * back_title_ratio.y,
-				select_graph_scale * uiScale, backTitleHandle,
-				1.0f
-			);
-			break;
 		}
-		case Select::BackTitle:
+		else
 		{
-			if (m_wipeProgress[static_cast<int>(Select::BackTitle)] > 0.0f)
-			{
-				DrawGraphToShaderByCenter(
-					wsize.width * back_title_ratio.x,
-					wsize.height * back_title_ratio.y,
-					select_graph_scale * uiScale, backTitleOnCursorHandle,
-					1.0f, m_wipeProgress[static_cast<int>(Select::BackTitle)]
-				);
-			}
 			DrawGraphToShaderByCenter(
-				wsize.width * back_game_ratio.x,
-				wsize.height * back_game_ratio.y,
-				select_graph_scale * uiScale, backGameHandle,
+				centerX, centerY,
+				select_graph_scale * uiScale, graph.handle,
 				1.0f
 			);
-			break;
-		}
 		}
 	}
 

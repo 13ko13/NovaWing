@@ -13,18 +13,11 @@ namespace
 {
 	// チャージ弾を打てる許容時間
 	constexpr int can_shoot_frame = 60; // 2秒
-	// 弾の速度
-	constexpr float move_speed = 50.0f;
-	// 攻撃力
-	constexpr int attack_power = 100;
 	// チャージ完了エフェクトを出す前後位置のオフセット
 	constexpr float effect_offset_z = 200.0f;
 
 	// エフェクトの最初の大きさ
 	const Vector3 first_effect_scale = Vector3(1.0f, 1.0f, 1.0f);
-
-	//発射位置オフセット
-	const Vector3 shoot_pos_offset = Vector3(0.0f, 0.0f, 200.0f);
 } // namespace
 
 ChargeReadyState::ChargeReadyState(
@@ -74,27 +67,13 @@ void ChargeReadyState::Update()
 		// エフェクトを小さくするフラグを立てる
 		m_canShrink = true;
 	}
-	if (m_notPressdFrame < can_shoot_frame)
+	// 時間内にもう一度ボタンが押されたらチャージ弾を撃つ
+	if (m_notPressdFrame < can_shoot_frame &&
+		input.IsTriggered(InputEvent::shoot))
 	{
-		// 時間内に弾を打った場合
-		if (input.IsTriggered(InputEvent::shoot))
-		{
-			// BulletManagerにチャージ弾発射を依頼する
-			std::shared_ptr<BulletManager> pBulletManager = m_pBulletManager.lock(); // 一時的にshared_ptrに変換
-			std::shared_ptr<Player> pPlayer = m_pPlayer.lock();						 // 一時的にshared_ptrに変換
-			const Vector3 pos = pPlayer->GetPos() + shoot_pos_offset;				 //発射位置
-			const Vector3 vel = -pPlayer->GetForward() * move_speed;				 // 速度
-
-			// プレイヤーからターゲットを受け取る
-			std::weak_ptr<EnemyBase> pTarget = m_pPlayer.lock()->GetForcusTarget();
-
-			pBulletManager->CreateBullet(
-				BulletManager::BulletType::ChargeBullet,
-				pos, vel, attack_power, pPlayer->GetCamera(), pTarget);
-
-			// チャージショット発射音を鳴らす
-			m_pSoundManager.lock()->Play(SoundManager::SoundType::ChargeShoot);
-		}
+		FireChargeBullet();
+		// ノーマルステートに戻す
+		ChangeNormalState();
 	}
 
 	// エフェクトを小さくしていいフラグがたっていれば小さくする
@@ -117,9 +96,21 @@ void ChargeReadyState::Update()
 		if (m_effectScale.x == 0.0f)
 		{
 			// ノーマルステートに戻す
-			ChangeState(std::make_shared<NormalShootState>(m_pPlayer, m_pBulletManager, m_pSoundManager, m_pTargetManager));
+			ChangeNormalState();
 		}
 	}
+}
+
+void ChargeReadyState::ChangeNormalState()
+{
+	ChangeState(
+		std::make_shared<NormalShootState>(
+			m_pPlayer,
+			m_pBulletManager,
+			m_pSoundManager,
+			m_pTargetManager
+		)
+	);
 }
 
 void ChargeReadyState::Enter()

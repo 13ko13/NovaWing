@@ -20,6 +20,14 @@ public:
 	void Enter() override;
 
 private:
+	//溜めきる前に離した時の通常弾を撃つ
+	void FireNormalBullet();
+	//撃つボタンを離したとき
+	void OnReleaseShootButton();
+
+	void ChangeNormalState();
+
+private:
 	//チャージしている時間
 	int m_chargeFrame = 0;
 	//チャージ中のプレイエフェクト

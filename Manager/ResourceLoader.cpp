@@ -130,6 +130,10 @@ namespace
 		//ポーズ
 		{ ResourceLoader::GraphicID::BackGame, back_game_path },//ゲームに戻る選択肢の画像
 		{ ResourceLoader::GraphicID::BackGameOnCursor, back_game_on_cursor_path },//カーソルが乗っているときのゲームに戻る選択肢の画像
+		{ ResourceLoader::GraphicID::OptionRelease, option_release_path },//設定の選択肢(チャージ:離して撃つ)
+		{ ResourceLoader::GraphicID::OptionReleaseOnCursor, option_release_on_cursor_path },//カーソルが乗っているときの設定の選択肢(チャージ:離して撃つ)
+		{ ResourceLoader::GraphicID::OptionPressAgain, option_press_again_path },//設定の選択肢(チャージ:押し直して撃つ)
+		{ ResourceLoader::GraphicID::OptionPressAgainOnCursor, option_press_again_on_cursor_path },//カーソルが乗っているときの設定の選択肢(チャージ:押し直して撃つ)
 
 		//WARNING演出
 		{ ResourceLoader::GraphicID::WarningFrame, warning_frame_path },//WARNINGの枠
@@ -621,6 +625,8 @@ void ResourceLoader::InitSceneResources()
 		GraphicID::BossAppear2Movie,
 		GraphicID::SelectBackGround, GraphicID::BackGame, GraphicID::BackGameOnCursor,
 		GraphicID::BackTitle, GraphicID::BackTitleOnCursor,
+		GraphicID::OptionRelease, GraphicID::OptionReleaseOnCursor,
+		GraphicID::OptionPressAgain, GraphicID::OptionPressAgainOnCursor,
 		GraphicID::ButtonA, GraphicID::NextText//チュートリアルのメッセージの「Aで次へ」
 	};
 	game.effects = {

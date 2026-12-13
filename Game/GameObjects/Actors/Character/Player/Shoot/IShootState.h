@@ -24,6 +24,10 @@ public:
 	virtual void Exit() = 0;//ステートから出たとき
 
 protected:
+	//チャージ弾を放つ
+	void FireChargeBullet();
+
+protected:
 	//弾のマネージャー
 	std::weak_ptr<BulletManager> m_pBulletManager;
 	//音のマネージャー
