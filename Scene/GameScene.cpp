@@ -89,7 +89,7 @@ namespace
 	//ムービーの最後の位置へ1フレームで移すためのズーム速度
 	constexpr float boss_appear_zoom_speed = 1.0f;
 	//ステージ1のボス死亡のズーム時に保たせる最低限の距離
-	const float boss_death_zoom_limit_stage1 = 2500.0f;
+	const float boss_death_zoom_limit_stage1 = 3000.0f;
 	//ステージ2のボス死亡のズーム時に保たせる最低限の距離
 	const float boss_death_zoom_limit_stage2 = 3000.0f;
 

@@ -25,6 +25,8 @@ public:
 private:
 	//メッセージを閉じることができるか
 	bool CanClose() const;
+	//メッセージの音を止める
+	void StopMessageSound();
 
 private:
 	//テキストのフォントハンドル
@@ -37,4 +39,12 @@ private:
 
 	//メッセージの音を鳴らすための音のマネージャー(ゲームシーンのものを借りる)
 	std::weak_ptr<SoundManager> m_pSoundManager;
+
+	//今の表示文字数
+	size_t m_shownCharCount = 0;
+
+	//ヒントテキストの幅
+	int m_textWidth = 0;
+	//ヒントテキストの高さ
+	int m_textHeight = 0;
 };

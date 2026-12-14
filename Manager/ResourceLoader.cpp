@@ -317,6 +317,7 @@ namespace
 		{ ResourceLoader::EffectID::BossShutter,{ boss_shutter_eff_path, boss_shutter_eff_scale } },//扉
 		{ ResourceLoader::EffectID::BossShutterSlam,{ boss_shutter_slam_eff_path, boss_shutter_slam_eff_scale } },//扉が閉まりきった瞬間の叩きつけ
 		{ ResourceLoader::EffectID::BossVentSmoke,{ boss_vent_smoke_eff_path, boss_vent_smoke_eff_scale } },//放熱中に弱点から出る煙
+		{ ResourceLoader::EffectID::Boss2Death,{ boss2_death_eff_path, boss2_death_eff_scale } },//2ステージ目のボスの死亡
 		{ ResourceLoader::EffectID::BossShield,{ boss_shield_effect_path, boss_shield_eff_scale } },//無敵シールド
 		{ ResourceLoader::EffectID::BossDeath,{ boss_death_eff_path, boss_death_eff_scale } },//死亡
 
@@ -639,7 +640,7 @@ void ResourceLoader::InitSceneResources()
 		EffectID::BossBeam, EffectID::BossShield, EffectID::BossDeath, EffectID::Splash,
 		EffectID::BossNetWarning, EffectID::BossNetLaser, EffectID::BossNetStreak,
 		EffectID::BossShutter, EffectID::BossShutterSlam, EffectID::BossVentSmoke,
-		EffectID::Rain
+		EffectID::Boss2Death, EffectID::Rain
 	};
 	game.sounds = {
 		SoundID::GameBGM, SoundID::BossQuake, SoundID::BossBGM, SoundID::Decision,

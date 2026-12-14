@@ -57,6 +57,9 @@ namespace
 
 	//死亡待機に入ってから死亡音を鳴らすまでのフレーム数
 	constexpr int death_sound_delay_frame = 90;
+	//死亡待機に入ってから、ジッパーの口に飲み込まれて見えなくなるまでのフレーム数
+	//(死亡エフェクトの口が開ききって、ボスを覆っている間)
+	constexpr int death_swallowed_frame = 250;
 }
 
 GunshipBoss::GunshipBoss(GunshipBossData& data) :
@@ -391,7 +394,7 @@ void GunshipBoss::TakeDamage(int damage)
 
 		//死亡エフェクトを出現させる
 		m_pEffectManager.lock()->PlayOneShot(
-			ResourceLoader::EffectID::BossDeath, m_pos);
+			ResourceLoader::EffectID::Boss2Death, m_pos);
 	}
 }
 
@@ -414,6 +417,9 @@ void GunshipBoss::UpdateState()
 
 void GunshipBoss::Draw()
 {
+	//ジッパーに飲み込まれた後は描かない
+	if (m_isDying && m_dyingFrame >= death_swallowed_frame) return;
+
 	//モデルに行列を適用
 	ApplyMatrix(m_scale, m_pos, m_rotation, m_modelHandle);
 
