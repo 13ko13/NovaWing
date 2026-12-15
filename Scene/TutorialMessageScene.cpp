@@ -8,30 +8,25 @@
 #include "Manager/InputManager.h"
 #include "Manager/SoundManager.h"
 #include "SceneController.h"
-#include "Utility/Vector2.h"
 
 namespace
 {
 	//メッセージの箱の下端の位置(画面の高さに対する割合)
 	constexpr float message_box_end_y_ratio = 0.95f;
 
-	//箱の下側に空けておく「Aで次へ」用の段の高さ(1920x1080基準)
-	//文字の下にこの高さぶんの段を足して、文字と「Aで次へ」が被らないようにする
+	//箱の下側に空けておく「A」用の段の高さ(1920x1080基準)
+	//文字の下にこの高さぶんの段を足して、文字と「A」が被らないようにする
 	constexpr float next_prompt_area_height = 80.0f;
 	//箱の最小の幅(1920x1080基準)
-	//短い文でも「Aで次へ」が箱からはみ出さないようにする
+	//短い文でも「A」が箱からはみ出さないようにする
 	constexpr float message_box_min_width = 300.0f;
 
 	//メッセージを連打ですぐに閉じてしまうのを防止する
 	//閉じられるようになるまでのフレーム
 	constexpr int close_enable_frame = 60;
 
-	//「Aで次へ」の画像の位置(メッセージの箱の右下の角から、画像の中心までのずらし量。1920x1080基準)
-	//リザルト画面と同じ並び(Aボタンの右に「次へ」、中心同士の間隔60)にしている
-	const Vector2 a_button_offset = Vector2(-110.0f, -45.0f);
-	const Vector2 next_text_offset = Vector2(-50.0f, -45.0f);
-	//「Aで次へ」の画像の拡大率(リザルト画面と同じ)
-	constexpr double next_prompt_scale = 0.45;
+	//「A」の画像の拡大率(リザルト画面と同じ)
+	constexpr double next_prompt_scale = 0.6;
 
 	//メッセージと枠の間
 	constexpr float message_text_margin = 20.0f;
@@ -142,8 +137,6 @@ void TutorialMessageScene::Draw()
 	int boxRight;
 	int boxTop;
 	int boxBottom;
-	//「Aで次へ」の段の高さ
-	int nextPromptAreaHeight = static_cast<int>(next_prompt_area_height * uiScale);
 	//箱の幅の半分(文字の幅の半分+余白。ただし最小の幅より狭くはしない)
 	int boxHalfWidth = std::max(
 		m_textWidth / 2 + margin,
@@ -151,10 +144,10 @@ void TutorialMessageScene::Draw()
 
 	//左右は中央固定
 	//上下は下端が固定
-	boxLeft = wsize.width / 2 - boxHalfWidth;										//画面の中心 - 箱の幅の半分
-	boxRight = wsize.width / 2 + boxHalfWidth;										//画面の中心 + 箱の幅の半分
-	boxBottom = static_cast<int>(wsize.height * message_box_end_y_ratio);			//下端は固定
-	boxTop = boxBottom - (m_textHeight + margin * 2 + nextPromptAreaHeight);		//下端-(文字の高さ+余白 * 2+「Aで次へ」の段)←*2は文字の上下の余白
+	boxLeft = wsize.width / 2 - boxHalfWidth;								//画面の中心 - 箱の幅の半分
+	boxRight = wsize.width / 2 + boxHalfWidth;								//画面の中心 + 箱の幅の半分
+	boxBottom = static_cast<int>(wsize.height * message_box_end_y_ratio);	//下端は固定
+	boxTop = boxBottom - (m_textHeight + margin * 2 );						//下端-(文字の高さ+余白 * 2)
 
 	//文字の書き始め
 	int textX = boxLeft + margin;
@@ -171,24 +164,15 @@ void TutorialMessageScene::Draw()
 	//Aボタンの画像
 	int buttonAGraphH = ResourceLoader::GetInstance().GetGraphic(
 		ResourceLoader::GraphicID::ButtonA);
-	//次へテキストの画像
-	int nextTextGraphH = ResourceLoader::GetInstance().GetGraphic(
-		ResourceLoader::GraphicID::NextText
-	);
-
-
 
 	if (CanClose())
 	{
-		//箱の右下の角を基準に、ずらし量(UIスケールを掛ける)だけ内側に描く
+		//箱の右下の角にAボタン画像を表示
 		DrawRotaGraph(
-			static_cast<int>(boxRight + a_button_offset.x * uiScale),
-			static_cast<int>(boxBottom + a_button_offset.y * uiScale),
-			next_prompt_scale * uiScale, 0.0, buttonAGraphH, true);
-		DrawRotaGraph(
-			static_cast<int>(boxRight + next_text_offset.x * uiScale),
-			static_cast<int>(boxBottom + next_text_offset.y * uiScale),
-			next_prompt_scale * uiScale, 0.0, nextTextGraphH, true);
+			static_cast<int>(boxRight),
+			static_cast<int>(boxBottom),
+			next_prompt_scale * uiScale, 0.0, buttonAGraphH, true
+		);
 	}
 }
 

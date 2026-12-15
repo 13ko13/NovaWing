@@ -23,9 +23,9 @@ namespace
 	//時計回りに順番に回る
 	const Vector3 move_point[] =
 	{
-		Vector3(-1400.0f,1000.0f,0.0f),//左上
-		Vector3(0.0f,1100.0f,0.0f),//中央の上
-		Vector3(1400.0f,1000.0f,0.0f),//右上
+		Vector3(-1400.0f,1800.0f,0.0f),//左上
+		Vector3(0.0f,1900.0f,0.0f),//中央の上
+		Vector3(1400.0f,1800.0f,0.0f),//右上
 		Vector3(1400.0f,650.0f,0.0f),//右下
 		Vector3(0.0f,600.0f,0.0f)//中央の下
 	};
@@ -191,13 +191,16 @@ void GunshipBossMoveState::StartMove()
 	m_startPos = m_pBoss.lock()->GetPos();
 
 	//目標地点を入れる
-	m_endPos = move_point[m_moveCount % static_cast<int>(std::size(move_point))];
+	m_endPos = move_point[m_pBoss.lock()->GetNextPointIdx() % std::size(move_point)];
 	//移動する準備を行う
 	m_isMoving = true;
 	m_frame = 0;
 
 	//移動の音を鳴らす
 	m_pBoss.lock()->GetSoundManager().lock()->Play(SoundManager::SoundType::GunshipMove);
+
+	//移動したことを記録する
+	m_pBoss.lock()->NextMovePoint();
 }
 
 void GunshipBossMoveState::Draw()

@@ -91,3 +91,15 @@ void EnemyBase::Crash()
 	//爆発して死ぬ
 	TakeDamage(m_health);
 }
+
+void EnemyBase::LookAtDir(const Vector3& dir)
+{
+	//Dirの方を向く
+	//上下の回転
+	float pitchAngle = atan2(dir.y, sqrt(dir.x * dir.x + dir.z * dir.z));
+	Quaternion pitch = Quaternion(Vector3(1.0f, 0.0f, 0.0f), pitchAngle);
+	//左右の回転
+	float yawAngle = atan2(-dir.x, -dir.z);
+	Quaternion yaw = Quaternion(Vector3(0.0f, 1.0f, 0.0f), yawAngle);
+	m_rotation = yaw * pitch;
+}

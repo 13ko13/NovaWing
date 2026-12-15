@@ -63,6 +63,9 @@ public:
 	//プレイヤーを取得
 	std::weak_ptr<Player> GetPlayer() const { return m_pPlayer; }
 
+	//モデルを指定の方向に向かせる
+	void LookAtDir(const Vector3& dir);
+
 private:
 
 protected:

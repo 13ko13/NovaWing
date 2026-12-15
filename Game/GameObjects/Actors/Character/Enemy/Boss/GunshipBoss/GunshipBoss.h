@@ -82,6 +82,11 @@ public:
 	//ダメージ処理
 	void TakeDamage(int damage) override;
 
+	//次の移動地点を取得
+	int GetNextPointIdx() const { return m_nextPointIdx; }
+	//次の移動地点に進める
+	void NextMovePoint() { m_nextPointIdx++; }
+
 private:
 	//ステートの更新
 	void UpdateState();
@@ -142,4 +147,7 @@ private:
 	int m_ventSmokeHandleRight = -1;
 	//弱点から煙を出しているか
 	bool m_isVentSmoke = false;
+
+	//次に行く地点の番号
+	int m_nextPointIdx = 0;
 };

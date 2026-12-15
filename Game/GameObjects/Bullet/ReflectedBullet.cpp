@@ -19,6 +19,13 @@ ReflectedBullet::ReflectedBullet(
 {
 	m_speed = data.vel.Length();
 
+	//狙う位置をターゲットから見た位置で覚えておく
+	std::shared_ptr<EnemyBase> pTarget = m_pTarget.lock();
+	if (pTarget)
+	{
+		m_targetOffset = pTarget->GetLockablePos() - pTarget->GetPos();
+	}
+
 	//敵の弾がモデルなしだった場合はエフェクトを再生
 	if (data.pModel == nullptr)
 	{
@@ -57,8 +64,8 @@ void ReflectedBullet::Update()
 	//生きていればターゲットの方向に少しずつ向きを変える
 	if (pTarget && !pTarget->IsDead())
 	{
-		//ターゲットの位置
-		Vector3 targetPos = pTarget->GetLockablePos();
+		//跳ね返した時に決めた狙う位置
+		Vector3 targetPos = pTarget->GetPos() + m_targetOffset;
 		//ターゲットへの方向を計算
 		Vector3 toTargetDir = targetPos - m_pos;
 		toTargetDir.Normalize();

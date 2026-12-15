@@ -42,4 +42,6 @@ private:
 	int m_effectPlayH = -1;
 	//ロケットのモデル
 	std::shared_ptr<RocketModel> m_pModel = nullptr;
+	//跳ね返した時に決めた狙う位置(ターゲットから見た位置)
+	Vector3 m_targetOffset;
 };

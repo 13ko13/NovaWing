@@ -172,6 +172,9 @@ void GunshipBoss::Update()
 
 			//ステートの更新
 			UpdateState();
+
+			//プレイヤーの方向を向く
+			LookAtDir((m_pPlayer.lock()->GetPos() - m_pos).Normalized());
 		}
 		//BossBase(Character)の更新処理を呼ぶ
 		BossBase::Update();
