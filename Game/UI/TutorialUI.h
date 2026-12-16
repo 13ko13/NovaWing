@@ -20,7 +20,25 @@ public:
 	void OnEnd();
 
 private:
+	//スライド演出の進み具合(0～1)
+	float GetSlideProgress() const;
+	//成功したか(消えていく間も成功のまま)
+	bool IsSuccess() const;
+	//背景と枠を描く
+	void DrawTaskBox(float boxLeft, float boxRight);
+	//チェックボックスと文字を描く
+	void DrawCheckBoxAndText(float boxLeft);
+	//チェックマークを描く
 	void DrawCheckMark(const Vector2& checkBoxPos);
+
+	//スキャンラインの準備
+	void InitScanline();
+	//スキャンラインを動かす
+	void UpdateScanline();
+	//描画先をオフスクリーンに切り替える
+	void BeginScanline();
+	//描画先を戻して、スキャンラインをかけて画面に描く
+	void EndScanline();
 
 private:
 	std::wstring m_taskText;
@@ -46,4 +64,23 @@ private:
 
 	//右から出てくる演出のためのフレーム
 	int m_slideAnimFrame = 0;
+
+	//スキャンラインを動かすためのフレーム
+	int m_frame = 0;
+
+	//タスクの枠を1枚の画像にするためのオフスクリーン
+	int m_screenH = -1;
+
+	//UIにかけるグリッチシェーダのハンドル
+	int m_glitchPSH = -1;
+
+	//グリッチシェーダに渡すためのシェーダバッファ
+	struct GlitchBuffer
+	{
+		float time;
+		float scanlineFrequency;//スキャンラインを入れる周期(数字が大きいほど周期が短い)
+		float dummy[2];//16バイトアライメント
+	};
+	int m_cbufferGlitch = -1;
+	GlitchBuffer* m_pCBuffGlitchData = nullptr;
 };

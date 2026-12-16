@@ -1,11 +1,14 @@
 ﻿#define NOMINMAX
 #include <DxLib.h>
 #include <algorithm>
+#include <cassert>
 
 #include "TutorialUI.h"
 #include "Utility/Vector2.h"
 #include "Main/Application.h"
 #include "Manager/ResourceLoader.h"
+#include "Constants/ShaderRegister.h"
+#include "Utility/GraphShaderDraw.h"
 
 namespace
 {
@@ -14,13 +17,14 @@ namespace
 	//タスクの背景の割合位置Y
 	constexpr float task_box_ratio_y = 0.1f;
 	//タスクの背景の中心から縦の端までの長さ
-	constexpr float center_to_vertical_end = 20.0f;
+	constexpr float center_to_vertical_end = 40.0f;
 	//タスクの背景の枠の線の太さ
 	constexpr int task_frame_line_thickness = 3;
 	//タスクの背景の枠の色(Aボタン・「次へ」の画像と同じ緑)
 	constexpr unsigned int task_frame_color = 0x60e9a4;
 	//タスク成功時の枠の色
 	constexpr unsigned int task_frame_success_color = 0xdddd00;
+	
 	//チェックマーク用のボックスの端までの長さ
 	constexpr float check_box_center_to_end = 13.0f;
 	//タスクの背景の端と文字の間の余白
@@ -39,16 +43,28 @@ namespace
 	constexpr int check_thickness = 3;
 	//スライド演出にかけるフレーム数
 	constexpr int slide_anim_max_frame = 10;
+
+	//スキャンラインを入れる周期
+	constexpr float scanline_frequency = 280.0f;
+	//シェーダにフレームを渡すときに値が大きすぎるので小さくするための値
+	constexpr float time_speed = 0.1f;
 }
 
 TutorialUI::TutorialUI()
 {
 	//タスク用のフォントハンドルを取得
 	m_taskFontHandle = ResourceLoader::GetInstance().GetFont(ResourceLoader::FontID::Task);
+
+	//スキャンラインの準備
+	InitScanline();
 }
 
 TutorialUI::~TutorialUI()
 {
+	//オフスクリーンとシェーダとバッファを解放する
+	DeleteGraph(m_screenH);
+	DeleteShader(m_glitchPSH);
+	DeleteShaderConstantBuffer(m_cbufferGlitch);
 }
 
 void TutorialUI::Draw()
@@ -59,55 +75,87 @@ void TutorialUI::Draw()
 	Application& app = Application::GetInstance();
 	//ウィンドウサイズ
 	const auto& wsize = app.GetWindowSize();
-	
+
 	//ウィンドウサイズに合わせたUIのスケール
 	float uiScale = app.GetUIScale();
 
-	//スライド演出の進行度
-	float slideAnimProgress = static_cast<float>(m_slideAnimFrame) /
-		static_cast<float>(slide_anim_max_frame);
-	//上限を決めておく
-	slideAnimProgress = std::min(slideAnimProgress, 1.0f);
-	//スライドアウトの際は逆にしておく
-	if (m_taskDrawState == TaskDrawState::SlideOut)
-	{
-		slideAnimProgress = 1.0f - slideAnimProgress;
-	}
-
-	//枠と文字の描画
 	//背景の横幅
 	//文字と横の端との余白、チェックボックスの幅を考慮して、横幅を決める
 	float boxWidth = (task_box_margin * 2 + check_box_center_to_end * 2 +
 		 check_to_text_space) * uiScale + m_textWidth;
 
-	//最初は速く最後にゆっくり止まる(イースアウト)
-	slideAnimProgress = 1.0f - (1.0f - slideAnimProgress) * (1.0f - slideAnimProgress);
-
 	//画面外の右端
 	float screenOutRight = static_cast<float>(wsize.width) + boxWidth;
 
-	//DrawBoxで背景を作っておく
 	//文字列の長さに合わせて大きさを変えたいので先に枠の右端の位置を決める
 	//目標の枠右端位置
 	float boxRightTarget = wsize.width * task_box_right_ratio;
 	//現在の枠右端位置
-	float currentBoxRight = screenOutRight + (boxRightTarget - screenOutRight) * slideAnimProgress;
+	float currentBoxRight = screenOutRight + (boxRightTarget - screenOutRight) * GetSlideProgress();
 	//チェックボックスの大きさと、枠の余白を考えて左端を決める
 	float boxLeft = currentBoxRight - boxWidth;
-	
+
+	//スキャンラインをかけるため、オフスクリーンに描く
+	BeginScanline();
+
+	//背景と枠
+	DrawTaskBox(boxLeft, currentBoxRight);
+	//チェックボックスと文字
+	DrawCheckBoxAndText(boxLeft);
+
+	//スキャンラインをかけて画面に描く
+	EndScanline();
+}
+
+float TutorialUI::GetSlideProgress() const
+{
+	//スライド演出の進行度
+	float progress = static_cast<float>(m_slideAnimFrame) /
+		static_cast<float>(slide_anim_max_frame);
+	//上限を決めておく
+	progress = std::min(progress, 1.0f);
+	//スライドアウトの際は逆にしておく
+	if (m_taskDrawState == TaskDrawState::SlideOut)
+	{
+		progress = 1.0f - progress;
+	}
+
+	//最初は速く最後にゆっくり止まる(イースアウト)
+	return 1.0f - (1.0f - progress) * (1.0f - progress);
+}
+
+bool TutorialUI::IsSuccess() const
+{
+	//消えていく間も成功のまま
+	return m_taskDrawState == TaskDrawState::Success ||
+		m_taskDrawState == TaskDrawState::SlideOut;
+}
+
+void TutorialUI::DrawTaskBox(float boxLeft, float boxRight)
+{
+	Application& app = Application::GetInstance();
+	//ウィンドウサイズ
+	const auto& wsize = app.GetWindowSize();
+	//ウィンドウサイズに合わせたUIのスケール
+	float uiScale = app.GetUIScale();
+
+	//背景の上端と下端
+	int boxTop = static_cast<int>(wsize.height * task_box_ratio_y - center_to_vertical_end * uiScale);
+	int boxBottom = static_cast<int>(wsize.height * task_box_ratio_y + center_to_vertical_end * uiScale);
+
+	//背景
 	DrawBox(
 		static_cast<int>(boxLeft),
-		static_cast<int>(wsize.height * task_box_ratio_y - center_to_vertical_end * uiScale),
-		static_cast<int>(currentBoxRight),
-		static_cast<int>(wsize.height * task_box_ratio_y + center_to_vertical_end * uiScale),
+		boxTop,
+		static_cast<int>(boxRight),
+		boxBottom,
 		0x777777, true
 	);
 
 	//背景の枠の色
 	unsigned int taskBoxFrameCol = task_frame_color;
 
-	if (m_taskDrawState == TaskDrawState::Success ||
-		m_taskDrawState == TaskDrawState::SlideOut)
+	if (IsSuccess())
 	{
 		//成功時色を変える
 		taskBoxFrameCol = task_frame_success_color;
@@ -115,11 +163,20 @@ void TutorialUI::Draw()
 	//背景の枠
 	DrawBox(
 		static_cast<int>(boxLeft),
-		static_cast<int>(wsize.height * task_box_ratio_y - center_to_vertical_end * uiScale),
-		static_cast<int>(currentBoxRight),
-		static_cast<int>(wsize.height * task_box_ratio_y + center_to_vertical_end * uiScale),
+		boxTop,
+		static_cast<int>(boxRight),
+		boxBottom,
 		taskBoxFrameCol, false, task_frame_line_thickness
 	);
+}
+
+void TutorialUI::DrawCheckBoxAndText(float boxLeft)
+{
+	Application& app = Application::GetInstance();
+	//ウィンドウサイズ
+	const auto& wsize = app.GetWindowSize();
+	//ウィンドウサイズに合わせたUIのスケール
+	float uiScale = app.GetUIScale();
 
 	//チェックボックスのX座標は大枠からチェックボックスまでの
 	//余白とチェックボックスの中心から端までを足したもの
@@ -143,8 +200,8 @@ void TutorialUI::Draw()
 		0x000000, true
 	);
 
-	if (m_taskDrawState == TaskDrawState::Success ||
-		m_taskDrawState == TaskDrawState::SlideOut)
+	//成功したらチェックマークを描く
+	if (IsSuccess())
 	{
 		DrawCheckMark(checkBoxPos);
 	}
@@ -203,6 +260,9 @@ void TutorialUI::DrawCheckMark(const Vector2& checkBoxPos)
 
 void TutorialUI::Update()
 {
+	//スキャンラインを動かす
+	UpdateScanline();
+
 	if (m_taskDrawState == TaskDrawState::Success)
 	{
 		m_checkAnimFrame++;
@@ -251,4 +311,62 @@ void TutorialUI::OnEnd()
 	//ステートを非表示に戻す
 	m_taskDrawState = TaskDrawState::SlideOut;
 	m_slideAnimFrame = 0;
+}
+
+void TutorialUI::InitScanline()
+{
+	//タスクの枠を描くためのオフスクリーンを作成
+	const auto& wsize = Application::GetInstance().GetWindowSize();
+	m_screenH = MakeScreen(wsize.width, wsize.height, true);
+
+	//グリッチシェーダをロード
+	m_glitchPSH = LoadPixelShader(L"GlitchPS.pso");
+	assert(m_glitchPSH >= 0);
+
+	//シェーダバッファを作成
+	m_cbufferGlitch = CreateShaderConstantBuffer(sizeof(GlitchBuffer));
+	m_pCBuffGlitchData = static_cast<GlitchBuffer*>(GetBufferShaderConstantBuffer(m_cbufferGlitch));
+
+	//スキャンラインを入れる周期をシェーダに渡す
+	m_pCBuffGlitchData->time = 0.0f;
+	m_pCBuffGlitchData->scanlineFrequency = scanline_frequency;
+	UpdateShaderConstantBuffer(m_cbufferGlitch);
+}
+
+void TutorialUI::UpdateScanline()
+{
+	//フレームを更新
+	m_frame++;
+	//シェーダに時間を渡す
+	m_pCBuffGlitchData->time = m_frame * time_speed;
+	UpdateShaderConstantBuffer(m_cbufferGlitch);
+}
+
+void TutorialUI::BeginScanline()
+{
+	//描画先を変えてもカメラの設定を残す
+	SetUseSetDrawScreenSettingReset(false);
+	//描画先をオフスクリーンにする
+	SetDrawScreen(m_screenH);
+	ClearDrawScreen();
+}
+
+void TutorialUI::EndScanline()
+{
+	//描画先を戻す
+	SetDrawScreen(DX_SCREEN_BACK);
+	SetUseSetDrawScreenSettingReset(true);
+
+	//グリッチシェーダを通してオフスクリーンを描画
+	const auto& wsize = Application::GetInstance().GetWindowSize();
+	SetUsePixelShader(m_glitchPSH);
+	SetShaderConstantBuffer(m_cbufferGlitch, DX_SHADERTYPE_PIXEL, ShaderRegister::glitch_buffer);
+	DrawGraphToShaderByCenter(
+		wsize.width * 0.5f,
+		wsize.height * 0.5f,
+		1.0, m_screenH
+	);
+	//シェーダを解除
+	SetUsePixelShader(-1);
+	SetShaderConstantBuffer(-1, DX_SHADERTYPE_PIXEL, ShaderRegister::glitch_buffer);
 }

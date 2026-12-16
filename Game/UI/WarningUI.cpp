@@ -153,7 +153,8 @@ void WarningUI::Draw()
 	DrawGraphToShaderByCenter(
 		screen_center_x * uiScale, screen_center_y * uiScale, uiScale,
 		resourceL.GetGraphic(ResourceLoader::GraphicID::WarningEdge),
-		edgeAlpha);
+		edgeAlpha
+	);
 
 	//枠を中心から左右に開く(リザルトのカーテン演出と同じ)
 	if (openProgress > 0.0f)

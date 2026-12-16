@@ -361,7 +361,7 @@ namespace
 	constexpr int message_font_type = DX_FONTTYPE_ANTIALIASING_4X4;
 
 	//サイズ
-	constexpr int task_font_size = 30;
+	constexpr int task_font_size = 50;
 	//太さ
 	constexpr int task_font_thick = 3;
 

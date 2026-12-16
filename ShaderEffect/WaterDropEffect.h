@@ -1,5 +1,15 @@
 ﻿#pragma once
+#include <array>
 #include "Utility/Vector2.h"
+
+//水滴の量
+enum class WaterDropEffectAmount
+{
+	None,//なし
+	Many,//多い
+	Medium,//中間
+	Little//少ない
+};
 
 class WaterDropEffect
 {
@@ -8,7 +18,8 @@ public:
 	~WaterDropEffect();
 
 	//更新
-	void Update();
+	//水滴を生み出していいかを受け取る
+	void Update(bool canSpawn,WaterDropEffectAmount amount);
 	//描画
 	void Draw();
 
@@ -21,7 +32,7 @@ private:
 	//0.0f~1.0fの乱数を返す
 	float GetRandRatio();
 	//水滴を生み出す
-	//index番目の水滴に位置と半径を入れます。
+	//index番目の水滴に位置と目標半径を入れます。
 	void RespawnWaterDrop(int index);
 
 private:
@@ -47,4 +58,6 @@ private:
 	int m_cbuffWaterDropH = -1;
 	//水滴用の定数バッファ
 	WaterDropBuffer* m_pCBuffWaterDrop = nullptr;
+	//水滴ごとの目標半径
+	std::array<float, max_water_drop_count> m_targetRadius = {};
 };

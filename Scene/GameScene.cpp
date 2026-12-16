@@ -535,7 +535,22 @@ void GameScene::Update()
 	m_pSoundManager->Update();
 
 	//水滴エフェクトを更新
-	m_pWaterDropEffect->Update();
+	//水しぶき中なら多く、雨のステージなら普通ぐらいの水滴を出す
+	bool isSplashing = m_pPlayer->IsSplashing();
+	bool isRainStage = m_pStageConfig->IsRainStage();
+	if (isSplashing)
+	{
+		m_pWaterDropEffect->Update(true, WaterDropEffectAmount::Many);
+	}
+	else if (isRainStage)
+	{
+		m_pWaterDropEffect->Update(true, WaterDropEffectAmount::Medium);
+	}
+	else
+	{
+		//どちらでもなければ水滴を出さない
+		m_pWaterDropEffect->Update(false, WaterDropEffectAmount::None);
+	}
 
 	//プレイヤーが特定のz座標まで到達したら
 	//カメラを揺らしてボスを登場させる

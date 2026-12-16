@@ -1,4 +1,6 @@
-﻿#include <DxLib.h>
+﻿#define NOMINMAX
+#include <DxLib.h>
+#include <algorithm>
 
 #include "WaterDropEffect.h"
 #include "Main/Application.h"
@@ -16,12 +18,16 @@ namespace
 	constexpr float max_radius = 0.015f;
 
 	//画面に現れる最大水滴数
-	constexpr int max_water_drop_count = 10;
+	constexpr int max_water_drop_count = 20;
 
 	//画面中央のuv
 	const Vector2 screen_center_uv = Vector2(0.5f, 0.5f);
 	//水滴が画面外へ出ていくときの速度
 	constexpr float screen_out_speed = 0.001f;
+	//水滴が大きくなるときの速度
+	constexpr float radius_grow_speed = 0.001f;
+	//水滴が小さくなるときの速度
+	constexpr float radius_shrink_speed = 0.0005f;
 }
 
 WaterDropEffect::WaterDropEffect()
@@ -53,29 +59,83 @@ WaterDropEffect::~WaterDropEffect()
 	DeleteShaderConstantBuffer(m_cbuffWaterDropH);
 }
 
-void WaterDropEffect::Update()
+void WaterDropEffect::Update(bool canSpawn, WaterDropEffectAmount amount)
 {
-	for (int i = 0; i < max_water_drop_count; i++)
+	//水滴の数を決める
+	int waterDropCount = 0;
+	switch (amount)
 	{
-		//画面の中央から水滴へのベクトルを作る
+	case WaterDropEffectAmount::Many:
+		waterDropCount = max_water_drop_count;
+		break;
+	case WaterDropEffectAmount::Medium:
+		waterDropCount = max_water_drop_count / 2;
+		break;
+	case WaterDropEffectAmount::Little:
+		waterDropCount = max_water_drop_count / 4;
+		break;
+	default:
+		break;
+	}
+
+	for (int i = 0; i < waterDropCount; i++)
+	{
+		//水滴の位置を外側へずらす
+		Vector2 pos = m_pCBuffWaterDrop->waterData[i].pos;
+
+		//画面中央から水滴へのベクトルを作る
 		Vector2 centerToWaterDrop = Vector2(
-			m_pCBuffWaterDrop->waterData[i].pos.x - screen_center_uv.x,
-			m_pCBuffWaterDrop->waterData[i].pos.y - screen_center_uv.y
+			pos.x - screen_center_uv.x,
+			pos.y - screen_center_uv.y
 		);
 		//正規化
 		Vector2 centerToWaterDropDir = centerToWaterDrop.Normalized();
 		//水滴の位置を外側へずらしていく
 		m_pCBuffWaterDrop->waterData[i].pos += centerToWaterDropDir * screen_out_speed;
-
-		Vector2 pos = m_pCBuffWaterDrop->waterData[i].pos;
-
-		//外に出たらまた新しい水滴を出現させる
-		if (pos.x < 0.0f ||
-			pos.x > 1.0f ||
-			pos.y < 0.0f ||
-			pos.y > 1.0f)
+		for (int i = 0; i < max_water_drop_count; i++)
 		{
-			RespawnWaterDrop(i);
+			//画面の中央から水滴へのベクトルを作る
+			Vector2 centerToWaterDrop = Vector2(
+				m_pCBuffWaterDrop->waterData[i].pos.x - screen_center_uv.x,
+				m_pCBuffWaterDrop->waterData[i].pos.y - screen_center_uv.y
+			);
+			//正規化
+			Vector2 centerToWaterDropDir = centerToWaterDrop.Normalized();
+			//水滴の位置を外側へずらしていく
+			m_pCBuffWaterDrop->waterData[i].pos += centerToWaterDropDir * screen_out_speed;
+
+			Vector2 pos = m_pCBuffWaterDrop->waterData[i].pos;
+
+			//水滴を出してよければ目標半径へ近づける
+			float targetRadius = m_targetRadius[i];
+			if (canSpawn)
+			{
+				//外に出たらまた新しい水滴を出現させる
+				if (pos.x < 0.0f ||
+					pos.x > 1.0f ||
+					pos.y < 0.0f ||
+					pos.y > 1.0f)
+				{
+					RespawnWaterDrop(i);
+				}
+			}
+			else
+			{
+				//水滴を出してはならない状況であれば
+				//0へ近づけてだんだん消す
+				targetRadius = 0.0f;
+			}
+
+			//半径を目標の半径へだんだん近づける
+			float& radius = m_pCBuffWaterDrop->waterData[i].radius;
+			if (radius < targetRadius)
+			{
+				radius = std::min(radius + radius_grow_speed, targetRadius);
+			}
+			else
+			{
+				radius = std::max(radius - radius_shrink_speed, targetRadius);
+			}
 		}
 	}
 }
@@ -128,11 +188,13 @@ float WaterDropEffect::GetRandRatio()
 void WaterDropEffect::RespawnWaterDrop(int index)
 {
 	//index番目の水滴を生み出す
-	//半径を最低半径~最大半径の間でランダムにする
+	//目標半径を最低半径~最大半径の間でランダムにする
 	//先に最低から最大までの幅を求めてそこにランダムな割合をかけて最低を足す
-	m_pCBuffWaterDrop->waterData[index].radius = (max_radius - min_radius) * GetRandRatio() + min_radius;
+	m_targetRadius[index] = (max_radius - min_radius) * GetRandRatio() + min_radius;
+	//半径は0からだんだん大きくする
+	m_pCBuffWaterDrop->waterData[index].radius = 0.0f;
 	//位置も設定する
 	//シェーダーに位置を渡すときはuvが0~1なので
 	//0~1の間でランダムにする
-	m_pCBuffWaterDrop->waterData[index].pos = Vector2(GetRandRatio(),GetRandRatio());
+	m_pCBuffWaterDrop->waterData[index].pos = Vector2(GetRandRatio(), GetRandRatio());
 }

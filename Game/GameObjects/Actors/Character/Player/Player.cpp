@@ -751,6 +751,12 @@ void Player::OnInvincibleStart(int invinsibleFrame)
 	m_invincibleFrame = invinsibleFrame;
 }
 
+bool Player::IsSplashing() const
+{
+	//どちらかの水しぶきエフェクトが再生中であればtrueを返す
+	return m_leftWingEffectH != -1 || m_rightWingEffectH != -1;
+}
+
 void Player::UpdateRotation()
 {
 	// XとYの回転角からQuaternionを生成

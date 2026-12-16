@@ -160,6 +160,9 @@ public:
 	//カウンターの成功回数をインクリメントする
 	void AddCounterSuccess() { m_counterSuccessCount++; }
 
+	//水しぶきエフェクトが出ているかを返す
+	bool IsSplashing() const;
+
 private:
 	//回転の更新
 	void UpdateRotation();
