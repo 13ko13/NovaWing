@@ -3712,3 +3712,4 @@
   - [make_efkproj.ps1](Data/Effect/Boss2Death/tools/make_efkproj.ps1): 後ろに置くものの高さを`$CY`から新しい`$MY`(-10=ボスの下500)に分け(撃破の閃光は`$CY`のまま)、開いた口の高さ`$MH`を48→82(×`$K`)にした。開いた口がボス全体を囲む。書き出し直した。
   - [GunshipBoss.cpp:69](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L69) `death_mouth_offset`を(0, -500, 2000)にした(エフェクトの`$MY`・`$BZ`と合わせる)。
   - 確認用プログラム(スクラッチパッドのdeathpreview、上下15°傾けて撮影)で、225Fに口がボス全体を囲むのを見た。閉じたジッパー(140〜176F)はボスの体の後ろを横切るのは変わらない。Debugビルド成功、**ゲームで未確認**。
+- (12/19)ユーザーがゲームで確認して「良くなった」→コミット(今日の作業をまとめて1つ。プッシュはしていない)。
