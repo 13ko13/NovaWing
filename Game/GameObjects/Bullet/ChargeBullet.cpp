@@ -42,6 +42,14 @@ ChargeBullet::ChargeBullet(
 {
 	m_speed = vel.Length();
 
+	//狙う位置をターゲットから見た位置で覚えておく
+	//(飛んでいる間にロックオンの位置が変わっても、撃った時の場所に飛ぶように)
+	std::shared_ptr<EnemyBase> pSharedTarget = m_pTarget.lock();
+	if (pSharedTarget)
+	{
+		m_targetOffset = pSharedTarget->GetLockablePos() - pSharedTarget->GetPos();
+	}
+
 	//エフェクトの再生を依頼する
 	m_effectPlayHandle = m_pEffectManager.lock()->Play(
 		ResourceLoader::EffectID::PlayerChargeBullet, pos);
@@ -80,8 +88,8 @@ void ChargeBullet::Update()
 		//生きていればターゲットの方向に少しずつ向きを変える
 		if (pTarget && !pTarget->IsDead())
 		{
-			//ターゲットの位置
-			Vector3 targetPos = pTarget->GetLockablePos();
+			//撃った時に決めた狙う位置
+			Vector3 targetPos = pTarget->GetPos() + m_targetOffset;
 			//ターゲットへの方向を計算
 			Vector3 toTargetDir = targetPos - m_pos;
 

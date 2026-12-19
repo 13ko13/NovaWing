@@ -1,4 +1,4 @@
-﻿# 開発メモ（Claudeとの会話ログ）
+# 開発メモ（Claudeとの会話ログ）
 
 学校と家でClaude Codeの会話履歴が自動でつながらないため、このファイルに毎回の話した内容を追記しています。
 ローカルの会話履歴が切れたときは、このファイルを読み込むことでこれまでの経緯を把握できます。
@@ -3624,3 +3624,91 @@
 - **水滴の量**(ユーザーが追加): `WaterDropEffectAmount`(None/Many/Medium/Little [WaterDropEffect.h:6](ShaderEffect/WaterDropEffect.h#L6))をUpdateの2つ目の引数に。Many=最大数、Medium=半分、Little=4分の1。
   - GameScene(Claude、ユーザー依頼「雨ステージなら普通ぐらい、水しぶき中なら多い」): 水しぶき中→`(true, Many)`、雨のステージ→`(true, Medium)`、どちらでもない→`(false, None)`([GameScene.cpp:537-553](Scene/GameScene.cpp#L537-L553))。水しぶきを先に見るので、雨＋水しぶきならMany(今は2ステージ目に海がないので起きない)。
   - **作業中(ユーザー)**: [WaterDropEffect::Update](ShaderEffect/WaterDropEffect.cpp#L81)のforが二重になっている途中の形(外側が水滴の数だけ、内側が全部の水滴)。このままだと、Manyでは水滴が数の分だけ(15回)速く動いて大きくなり、Noneでは何も動かないので**水滴が画面に止まったまま消えない**。Debugビルドは成功。
+### 2026-12-19 ノートを見て
+- 最新コミット`3bdd9bb`(12/16)、未コミットの変更なし。日程: ベータ〜12/23(今日を入れて残り5日)、マスター12/24〜30、提出12/31。
+- 水滴のforの二重([WaterDropEffect.cpp:81](ShaderEffect/WaterDropEffect.cpp#L81)と[95](ShaderEffect/WaterDropEffect.cpp#L95))は、二重のままコミットされている(12/16のメモの状態から変わっていない)。
+- ゲームで未確認のもの(12/14〜16): 2ステージ目のボスの死亡エフェクト・5地点を回る移動と上の段の高さ・跳ね返したロケット・メッセージの走査線と光彩・メッセージの枠の大きさ。
+- コスト表に追加(ユーザー指定、ベータ): 全部S・見積1 = 16「弾 ー通常弾を速くする(着弾がラグい)」、67「シーン ーチュートリアルの敵が近い」、68「シーン ー1ステージ目のリザルトの選択肢の配置が変」、113「UI ーAで決定などの誘導を全部つける」、134「ステージ ーチェックポイントの準備」、145「テキスト(ヒント) ーチュートリアルのメッセージのAボタンを点滅させる」、172「バグ修正 ー背景が夜のまま」、173「バグ修正 ー1ステージ目のボスの死亡時のアウトラインがおかしい」。B・見積3 = 135「ステージ ーアイテムを追加する」。集計: ベータ全90.5/残69.5、全体の残り108.5。
+  - アイテムを分けた(ユーザー指定、全部B・ベータ): 135「ーアイテムのベース」3、136「ー全回復のアイテム」2、137「ー弾の威力と色が変わるアイテム」2(136・137の備考「リングのような見た目」)。これで上の145・172・173は2行下(147・174・175)になった。
+  - (ユーザー「ステージの中に入れずにアイテムという項目を作って」)ステージの下(テキスト(ヒント)の上)に親の項目135「アイテム」(ベータ・未完了、B列の色は薄いピンク15525116)を作り、136〜138がその子になった。145・172・173だったものは今は148・175・176。集計: ベータ全94.5/残73.5、全体の残り112.5。
+  - コスト表はテーブル(テーブル1)で、フィルター(バージョン=ベータ・ステータス=未完了)が掛かっていると行を挿入できない。一度フィルターを外して挿入し、同じ条件で掛け直した。
+### 2026-12-19 ポーズの「設定」をオプション画面にする(効果音・BGMの音量のスライダー)
+- ユーザー「ポーズで直接チャージの切り替えができてしまう。デバッグ機能に見えかねないので、オプションという項目にして、その中で切り替えたい。効果音とBGMのスライダーも」。**今回はClaudeがC++を直接書いてよい(ユーザー許可、この作業だけ)**。決めたこと(ユーザー): オプションは別のシーン(OptionScene)をポーズの上に重ねる、設定は保存しない(起動中だけ)。
+- 画像: [MakePauseOptionImages.ps1](Tools/PauseOptionImages/MakePauseOptionImages.ps1)を、文字・大きさ・番号を選択肢ごとに書けるように変えた。縦の中心は「ゲームに戻る」の高さでそろえる(「BGM」のように低い文字だけだと上にずれるため)。作ったもの: ポーズの`Option`(オプション/03)、オプション画面の`Option_Release`・`Option_PressAgain`(番号を03→01にした)、`Option_SEVolume`(効果音/02)、`Option_BGMVolume`(BGM/03)、`Option_Back`(ポーズに戻る/04)。それぞれ`_OnCursor`も。
+- 設定: [SettingManager.h](Manager/SettingManager.h)に効果音・BGMの音量の段階(0〜`max_volume_level`=10、初期は10)と、音量に掛ける割合(`GetSEVolumeRate`/`GetBGMVolumeRate`)。
+- 音: [SoundManager](Manager/SoundManager.cpp)の音ごとの音量に割合を掛ける`GetAppliedVolume`を作り、`ChangeVolumeSoundMem`に渡していた所(Play・PlayFadeIn・FadeOut・Update・SetVolume・InitData)を全部これにした。BGMかどうかは`IsBGM`(タイトル・ゲーム・ボス・リザルト・ゲームオーバーのBGMの5つ)で`SoundData::isBGM`に入れる。雨・チャージ中などループする音も効果音扱い。鳴っている音にすぐ反映する`ApplyVolumeSetting`(フェードイン中は目標の音量だけ変える)。SoundManagerはシーンごとにあるが、どれもSettingManagerを見るので、タイトルなどに戻っても音量は引き継がれる。
+- 入力: [InputManager](Manager/InputManager.cpp)に`left`/`right`(キーボードの矢印・左スティック・十字キー)。
+- [OptionScene](Scene/OptionScene.cpp): 選択肢はチャージ/効果音/BGM/ポーズに戻るの4つ(大きさ0.65、縦0.3925から0.085ずつ。背景の内側0.34〜0.70に収まるのを画像を重ねて確認)。背景はポーズと同じ場所・大きさで最初から全部出し、下のポーズの選択肢を隠す。選択肢はカーテンのように開き、開ききってから入力を受け付ける。上下で移動、左右で設定を変える(チャージは左右か決定で切り替え、音量は1段階ずつ。変えた後の音量でカーソル音を鳴らす)。決定(ポーズに戻る)かBでポーズに戻る。スライダーは10個の目盛り(右ほど高い)、今の音量までは塗りつぶし、それより上は枠だけ。カーソルが乗っているときは目盛りを黒にし(ワイプの所まで)、左右の矢印を出す(端では出さない)。
+- [PauseScene](Scene/PauseScene.cpp): オプションを選ぶとOptionSceneをPushSceneする。画像はチャージの撃ち方に関係なく「オプション」。
+- Debugビルド成功。**ゲームで未確認**(ポーズがパッドのSTARTだけなので)。見る所: ①スライダーの目盛りと矢印の位置・大きさ、②効果音を0にしたら効果音だけ消えて、BGMを0にしたらBGMだけ消えるか、③オプションから戻ったときにポーズがそのままか。
+- 気づいたこと(直していない): ①PauseSceneは`PopScene()`の後もUpdateの続き(ワイプの計算など)を実行している。PopSceneでポーズのシーン自体が消えるので、消えたもののメンバを触っている(今は動いているが危ない)。OptionSceneでは`PopScene()`の後すぐにreturnしている。②PauseSceneはデストラクタでシェーダと定数バッファを消していなかったので、ポーズを開くたびに増えていた→(ユーザー依頼で直した)[PauseScene::~PauseScene](Scene/PauseScene.cpp#L51)で`DeleteShader`と`DeleteShaderConstantBuffer`を呼ぶ(OptionSceneと同じ)。③グリッチの読み込みのコピーがこれで9か所(REFACTOR_NOTES B-2)。④ビルドで.pso/.vsoが作り直されて差分が出ている。
+### 2026-12-19 画面の水滴のforの二重を直す
+- (ユーザー実装)forを全部の水滴(15個)の1つにまとめ、`i < waterDropCount`で「使う水滴か」(`isUsedDrop`)を見分ける。使わない水滴(Noneなら全部、Mediumなら7〜14番)は目標半径0へ近づけて、だんだん消す [WaterDropEffect.cpp:96-115](ShaderEffect/WaterDropEffect.cpp#L96-L115)。前は外側のforが`waterDropCount`回だけで、Noneでは何も動かず水滴が画面に残っていた。
+- (Claude、ユーザー依頼「それに変えて」)`canSpawn`の引数を消して`Update(WaterDropEffectAmount amount)`だけにした([WaterDropEffect.h:22](ShaderEffect/WaterDropEffect.h#L22)、[GameScene.cpp:541-553](Scene/GameScene.cpp#L541-L553))。理由: GameSceneでは`true`の時は必ずMany/Medium、`false`の時は必ずNoneで同じことを2回言っていた(食い違った呼び方ができてしまう)。Noneなら`waterDropCount`が0で全部消えるので`canSpawn`はいらない。
+- Debugビルド成功。ゲームで確認OK(ユーザー「良い感じ」)。
+- 残り: `max_water_drop_count`がcpp(20、[WaterDropEffect.cpp:21](ShaderEffect/WaterDropEffect.cpp#L21))とh(15、[WaterDropEffect.h:51](ShaderEffect/WaterDropEffect.h#L51))の2か所にある。関数の中ではクラスの15が使われ、cppの20は使われていない。
+### 2026-12-19 機体を傾けている時は横の加速を速くする
+- ユーザー「傾けているときはもっと早く移動するように」。傾いている時の最高速度はもともと25(通常18)だったが、1フレームに変えられる速度の上限`step`(18/20=0.9)が共通だったので、25まで約28フレームかかり差が出にくかった。
+- (ユーザー実装)傾いている時だけ横の上限を大きくする: 定数`tilt_accel_frame`(10)を追加([MovingState.cpp:33](Game/GameObjects/Actors/Character/Player/Movement/MovingState.cpp#L33))、`stepX`を通常の値で作り([L83](Game/GameObjects/Actors/Character/Player/Movement/MovingState.cpp#L83))、傾きの2つの分岐で`tilt_move_speed_x / tilt_accel_frame`(2.5)に上書き([L95](Game/GameObjects/Actors/Character/Player/Movement/MovingState.cpp#L95)・[L102](Game/GameObjects/Actors/Character/Player/Movement/MovingState.cpp#L102))、`vel.x`は`stepX`を使う([L118](Game/GameObjects/Actors/Character/Player/Movement/MovingState.cpp#L118))。`vel.y`は今までの`step`のまま。
+- ユーザー「速くなっている実感はあまりないが、多分問題ない」→これで完了。コスト表は5行目「ー傾けた方向への移動の加速」(すでに完了)のままで、行は追加しない(ユーザー決定)。
+- 物足りなければ: `tilt_move_speed_x`(25)を上げると差が見えやすい(加速だけでは最高速度が約1.4倍のまま)。
+### 2026-12-19 1ステージ目の浮遊敵を画面の外から入ってくるようにする(HideState→AppearState)
+- ユーザー「2ステージ目の雑魚敵が画面外からやってくるコードを使って、1ステージ目の浮遊敵も画面外から出てくるように」「HideStateをAppearStateに変えて」。**今回はClaudeがC++を直接書いてよい(ユーザー許可、この作業だけ)。ユーザーの書き方(ButterflyEnemyのUpdateAppear)に合わせる**。
+- 浮遊敵はCSVでステージ読み込み時に作られる([FloatingEnemyDataSetter.cpp:53](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/FloatingEnemyDataSetter.cpp#L53))ので、「近づくまで待つ」も残し、待つ所と入ってくる所を1つのステートにした。
+- `HideState.h/.cpp`を`git mv`で[AppearState.h](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/AppearState.h)/[AppearState.cpp](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/AppearState.cpp)にした(vcxproj・filtersも書き換え)。
+  - `Enter`: 配置位置を`m_targetPos`に覚え、プレイヤーから見た上下左右の外側の方向`m_outwardDir`を出し(長さ0なら上)、最初から`enter_distance`(6000)外側に置く(待っている間に見えて、ワープしないように)。
+  - `Update`: 入ってくる前(`m_isEntering`がfalse)は`m_targetPos`とプレイヤーの距離が`appear_distance`(7000、前と同じ)より近くなるのを待つ。入り始めたら`m_frame`をタイムスケール分足し、`enter_frame`(80)でeaseOutしながら`m_targetPos`へ戻す。終わったらActiveState。Z(前後)は配置位置のまま。
+- [FloatingEnemy.cpp:4](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/FloatingEnemy.cpp#L4)・[L35](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/FloatingEnemy.cpp#L35)をAppearStateにした。
+- Debugビルド成功(最初は`std::min`がWindowsのminマクロとぶつかったので`#define NOMINMAX`を入れた)。**ゲームで未確認**。見る所: 待っている間に見えないか、入ってくる速さと距離、入ってくる方向が自然か。
+- (追加・ユーザー「1ステージ目は下に海があるので下から出てこないように」)外側の方向が下向きなら`y`を0にして横から入ってくるようにした([AppearState.cpp:52-54](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/AppearState.cpp#L52-L54))。真下だと長さ0になり、今ある「長さ0なら上」で上から入る。2ステージ目のCSVには浮遊敵がいないので、ステージで分けていない。Debugビルド成功、ゲームで未確認。
+### 2026-12-19 チュートリアルの敵を離す
+- ユーザー「チュートリアルの敵が近すぎるから、もうちょっと離して」。チュートリアルの敵は[TutorialEnemy.csv](Data/CSV/Stage1/TutorialEnemy.csv)の`offsetZ`(プレイヤーのZからの距離)で出る([TutorialController.cpp:292-296](Manager/TutorialController.cpp#L292-L296))。
+- 近い理由: 2500前に出ても、AppearStateで入ってくる80フレームの間は敵のZが止まっていて、プレイヤー(18)が約1440進むので、入り終わりで約1060。ActiveStateでも敵17・プレイヤー18で1フレーム1ずつ近づく。
+- `offsetZ`を全部(10体)2500→4500にした(入り終わりで約3000)。カメラのFarは9000なので見える。ゲームで未確認。コスト表の67「シーン ーチュートリアルの敵が近い」はまだ未完了のまま。
+- (追加・ユーザー「今度は逆にチュートリアル以外の敵が遠すぎる」)本編の浮遊敵は`appear_distance`(7000)で入り始め、入り終わりで約5560だった。[AppearState.cpp:16](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/AppearState.cpp#L16)を7000→5000にした(入り終わりで約3560)。**チュートリアルの敵は4500前に出るので、`appear_distance`は4500より大きくしておくこと**(小さいとチュートリアルの敵が出てすぐ入ってこなくなる)。Debugビルド成功、ゲームで未確認。
+- (追加・ユーザー「待機してるのが丸見えになるのがダサすぎる」)原因: カメラの縦の視野角が90°なので、5000先では画面の上下がそれぞれ5000、左右がそれぞれ約8900まで映り、外側に6000ずらしても画面内に残っていた。
+  - 待っている間は隠す: [FloatingEnemy.h](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/FloatingEnemy.h)に`m_isHidden`と`SetHidden`、`CanLockOn`のoverride(隠している間はロックオンできない)。[FloatingEnemy.cpp](Game/GameObjects/Actors/Character/Enemy/FloatingEnemy/FloatingEnemy.cpp)の`Draw`(描かない)と`GetCollisionSpheres`(空を返す)で見る。
+  - AppearState: `Enter`では配置位置のまま隠すだけ。近づいたら`StartEntering`で、その時のプレイヤーから見た外側の方向を出し、外側へ`enter_distance_step`(500)ずつ離して`CheckCameraViewClip_Box`(半分の大きさ`view_check_half_size`=300の箱)で画面に映らなくなった距離を`m_enterDistance`にする(上限`max_enter_distance`=20000)。そこに置いてから隠すのをやめる。定数`enter_distance`(6000)は消した。
+  - Debugビルド成功、ゲームで未確認。入ってくる距離が遠くなった分、80フレームで入る速さはかなり速く見えるかもしれない(その時は`enter_frame`)。
+### 2026-12-19 2ステージ目のボス: チャージショットが左右に迷う不具合の修正・弱点が出ていない間は顔をロックオン
+- ユーザー「チャージショットを弱点に撃つと右に行ったり左に行ったりして、最後に弱点が閉じた時に当たる。ロックした場所にちゃんと飛ぶように」「弱点が出ていない間は顔をロックオンできるように」。**今回はClaudeがC++を直接書いた(ユーザー指示「私ではなくあなたがやって」、この作業だけ)**。テストプレイの改善点「弱点が出ていない時は頭にロックオンが行くようにする」もこれで対応。
+- 原因: `GetLockablePos`が毎フレーム「今のプレイヤーに近い方の弱点」を選び直していた。プレイヤーがボスの正面あたりにいると左右の距離がほぼ同じなので、少し動くだけで入れ替わる。チャージ弾は強さ0.8で毎フレームそこへ曲がるので左右に振られ、弱点が閉じて球が寄った時にやっと当たっていた(12/17の跳ね返したロケットと同じ原因)。
+- ボス側(ロックオンの場所を毎フレーム選び直さない):
+  - [GunshipBoss.h:110](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.h#L110) `enum class LockPoint { Face, WeakLeft, WeakRight }`、[L151](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.h#L151) `m_lockPoint`、[L148](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.h#L148) `m_facePos`。
+  - [GunshipBoss.cpp:343](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L343) `UpdateLockPoint`(Updateの最後[L227](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L227)で呼ぶ): 弱点が出ていない→顔。弱点が出た瞬間だけプレイヤーに近い方を選び、閉じるまでそのまま。
+  - [GunshipBoss.cpp:154](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L154) 顔の位置=胴体のカプセルの中心(前に出した後の位置)。
+  - [GunshipBoss.cpp:367](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L367) `CanLockOn`: `IsWeakOpen()`→`m_isAppear && !m_isDying`(登場後はいつでもロックオンできる)。
+  - [GunshipBoss.cpp:374](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L374) `GetLockablePos`: `m_lockPoint`の場所を返すだけにした。
+  - TargetManagerは同じボスをロックし続けるので、顔をロック中に弱点が出るとレティクルがそのまま弱点へ移る(ロックオンの音は鳴り直さない)。
+- チャージ弾側(撃った時の場所を覚える。ReflectedBulletと同じやり方):
+  - [ChargeBullet.h:42](Game/GameObjects/Bullet/ChargeBullet.h#L42) `m_targetOffset`、[ChargeBullet.cpp:50](Game/GameObjects/Bullet/ChargeBullet.cpp#L50) コンストラクタで`GetLockablePos() - GetPos()`を覚え、[L92](Game/GameObjects/Bullet/ChargeBullet.cpp#L92) `GetPos() + m_targetOffset`へ曲がる。飛んでいる間に弱点が閉じても、撃った時の場所へ飛ぶ。
+- 影響: 跳ね返したロケットも`GetLockablePos`を使うので、弱点が出ていない時(ロケット攻撃中)は**閉じたポッドではなく顔へ飛ぶ**ようになった。跳ね返したロケットは減らされない弾なので、ダメージは今までどおり55。
+- Debugビルド成功、**ゲームで未確認**。見る所: チャージ弾がまっすぐ弱点に当たるか、弱点が出ていない時のレティクルが顔に出るか、跳ね返したロケットが顔に当たる見た目で問題ないか。
+### 2026-12-19 2ステージ目のボスの死亡時のカメラ(Claude実装、ユーザー指示「カメラの位置以外はいじらない」)
+- 原因: 死亡時の注視点がボスの位置+1500(`boss_target_offset_y`、1ステージ目のボスの高さに合わせた値)で、カメラはそこから水平に前を見る。2ステージ目の死亡エフェクトは全部の部品がボスの位置+250(エディタのCY=5×拡大率50)を真ん中に作ってあるので、真ん中より1250下に寄り、下が切れぎみだった。
+- エフェクトの大きさ(make_efkproj.ps1の数値×50): ジッパーの長さ7000、開いた口の高さ2400(縦はボス+250の上下1200)、引き手は左が約-3550、右に走りきると約+4350。吸い込まれる光の筋は半径2500〜4250から真ん中へ来る(外から入ってくる見た目なので、画面の外から始まってよい)。
+- 変更: [GameScene.cpp:99](Scene/GameScene.cpp#L99)に`boss_death_target_offset_y_stage2`(250)を追加し、ステージ2の`OnZoomUp`([GameScene.cpp:710](Scene/GameScene.cpp#L710))で使う。距離`boss_death_zoom_limit_stage2`は3000のまま(縦の視野角90°・16:9なら横は±5333、縦は±3000まで映るので、引き手の右端4350まで入る)。1ステージ目は変えていない。
+- Debugビルド成功、**ゲームで未確認**。見る所: エフェクトとボスが画面の真ん中に入るか、引き手が右端まで行った時に切れないか、大きすぎ/小さすぎないか(距離で調整)。
+- カメラ以外で気になる所(まだ変えていない): `boss_zoom_speed`(0.04)で寄るので、最初の撃破の閃光(0F)はカメラが動いている最中に出る(ジッパーが出る150Fには寄り終わっている)。
+### 2026-12-19 2ステージ目のボスの死亡: ジッパーをボスの後ろに出し、ボスが縮みながら吸い込まれる(Claude実装、ユーザー依頼)
+- ユーザー「最後のジッパーはボスの後ろに出して、ボスはそこに吸い込まれるように消えてほしい。死亡アニメーション→ジッパーが後ろに出る→ボスの大きさがどんどん0になる→ジッパーが閉まる」。
+- エフェクト([make_efkproj.ps1](Data/Effect/Boss2Death/tools/make_efkproj.ps1)を書き換えて`Boss2Death.efkefc/.efk`を上書きで書き出し直した):
+  - 奥行き`$BZ`(-20=ゲームでボスの奥へ1000)を足し、闇・閉じたジッパー・口・継ぎ目の光・光の筋・引き手(と火花)・最後の閃光/輪/火花をそこに置いた。これらは`-behind $true`でZTestを入れ、ボスに隠れるようにした(ZWriteは切ったまま)。撃破の閃光と体の小爆発は今までどおり手前(ZTestなし)。
+  - タイミング: ジッパー150→140F、引き手178→164F、開く190→176F(50F)、開いたまま18→36F(226〜262F)、閉じる262〜302F、継ぎ目が光って縮む308→312F、最後の閃光322F。EndFrame 345→350。ゲームは330Fでクリア画面へ切り替わり始めるので、最後の閃光は切り替えの暗転と少し重なる(前は318F)。
+  - 闇も後ろに置いたので、ボスは闇の手前に明るく残る。
+- ボス(コード):
+  - [GunshipBoss.cpp:63-67](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L63-L67) 定数`death_shrink_start_frame`(210)・`death_shrink_frame`(45)・`death_mouth_offset`(0,250,1000=口の真ん中)。`death_swallowed_frame`(250)は消した。
+  - [GunshipBoss.cpp:237](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L237) `UpdateSwallowed`: 210Fから45Fかけて、2乗のイージングで`m_deathStartPos`から口の真ん中へ動かしながら大きさを1.5→0にする。死亡待機中のUpdateから呼ぶ([L199](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L199))。
+  - [GunshipBoss.cpp:254](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L254) `IsSwallowed`(吸い込まれ終わった=255F以降)。Drawで描かない判定に使う([L482](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L482))。
+  - [GunshipBoss.cpp:451](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L451) 死亡待機に入った時に`m_deathStartPos`を覚える([GunshipBoss.h:175](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.h#L175))。
+- **エフェクトとコードで合わせている数値**: 口の真ん中(上250=CY 5、奥1000=$BZ -20)、吸い込まれる時間(210〜255F。口が開ききる226F〜閉じ始める262Fの間に終わる)。どちらかを変えたらもう片方も。
+- 変換ツールは家のPCなのでスクラッチパッドにcsprojのHintPathを差し替えてビルドして使った(リポジトリのTools/EffekseerEqは変えていない)。
+- Debugビルド成功、**ゲームで未確認**。見る所: ジッパーと口がボスの後ろに見えるか(ボスの体で隠れるか)、縮む速さ(45F)と吸い込まれる向き、奥1000で口が小さく見えすぎないか、最後の閃光が暗転に食われないか。
+- (追加・ユーザー「ボスとジッパーが重なってる。後ろに出てほしい」)原因: ボスのモデルの奥行きは約±1200(1.5倍込みでz -1195〜+1265、mv1checkで測った)で、さらにプレイヤーの方へ上下左右に傾く(`LookAtDir`)ので、背中や腕が奥へ1600くらいまで来る。奥1000に置いたジッパーの面をボスの体が突き抜けていた。
+  - [make_efkproj.ps1](Data/Effect/Boss2Death/tools/make_efkproj.ps1): `$BZ`を-20→**-40(奥2000)**。遠くなって小さく見える分、後ろに置くものの大きさを`$K`(1.4)倍した(ジッパーの長さ・高さ・口・引き手・闇・光の筋の位置/速さ/大きさ・最後の閃光/輪/火花)。カメラから5000先で、ボスより一回り大きく見える。`.efkefc/.efk`を書き出し直した。
+  - [GunshipBoss.cpp:68](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L68) `death_mouth_offset`の奥行きも1000→2000(エフェクトと合わせる数値)。
+  - 確認: スクラッチパッドに確認用プログラム(DxLib+Effekseer、ゲームと同じカメラ(ボスから上250・手前3000)・DX11、死亡アニメーションと縮み方もゲームと同じ)を作り、ボスを左右20°・上下15°傾けて撮った→ジッパーと口はボスの後ろに見え、ボスは口の中へ縮んでいく。ゲーム本体のシェーダー・アウトラインは使っていないので、**ゲームで未確認**。Debugビルド成功。
+- (追加・ユーザー「まだどう見ても埋まってる」、ゲームのスクショ2枚)ZTestは効いていた(ボスの体がジッパーを隠している)。見え方の問題: 手前にある顔ほど画面の下に大きく映るので、開いた口の下の縁からボスの顔がはみ出し、ボスがジッパーに埋まっているように見えた。
+  - [make_efkproj.ps1](Data/Effect/Boss2Death/tools/make_efkproj.ps1): 後ろに置くものの高さを`$CY`から新しい`$MY`(-10=ボスの下500)に分け(撃破の閃光は`$CY`のまま)、開いた口の高さ`$MH`を48→82(×`$K`)にした。開いた口がボス全体を囲む。書き出し直した。
+  - [GunshipBoss.cpp:69](Game/GameObjects/Actors/Character/Enemy/Boss/GunshipBoss/GunshipBoss.cpp#L69) `death_mouth_offset`を(0, -500, 2000)にした(エフェクトの`$MY`・`$BZ`と合わせる)。
+  - 確認用プログラム(スクラッチパッドのdeathpreview、上下15°傾けて撮影)で、225Fに口がボス全体を囲むのを見た。閉じたジッパー(140〜176F)はボスの体の後ろを横切るのは変わらない。Debugビルド成功、**ゲームで未確認**。

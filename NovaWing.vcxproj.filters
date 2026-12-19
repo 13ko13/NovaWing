@@ -150,7 +150,7 @@
     <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\FloatingEnemy\FloatingEnemy.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\FloatingEnemy\HideState.cpp">
+    <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\FloatingEnemy\AppearState.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClCompile Include="Game\GameObjects\Actors\Character\Enemy\FloatingEnemy\ActiveState.cpp">
@@ -295,6 +295,9 @@
       <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClCompile Include="Scene\PauseScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Scene\OptionScene.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClCompile Include="Game\Collision\SphereShape.cpp">
@@ -595,7 +598,7 @@
     <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\FloatingEnemy\FloatingEnemy.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\FloatingEnemy\HideState.h">
+    <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\FloatingEnemy\AppearState.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Game\GameObjects\Actors\Character\Enemy\FloatingEnemy\ActiveState.h">
@@ -752,6 +755,9 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Scene\PauseScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Scene\OptionScene.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Game\Collision\ICollider.h">

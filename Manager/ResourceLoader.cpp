@@ -130,10 +130,20 @@ namespace
 		//ポーズ
 		{ ResourceLoader::GraphicID::BackGame, back_game_path },//ゲームに戻る選択肢の画像
 		{ ResourceLoader::GraphicID::BackGameOnCursor, back_game_on_cursor_path },//カーソルが乗っているときのゲームに戻る選択肢の画像
-		{ ResourceLoader::GraphicID::OptionRelease, option_release_path },//設定の選択肢(チャージ:離して撃つ)
-		{ ResourceLoader::GraphicID::OptionReleaseOnCursor, option_release_on_cursor_path },//カーソルが乗っているときの設定の選択肢(チャージ:離して撃つ)
-		{ ResourceLoader::GraphicID::OptionPressAgain, option_press_again_path },//設定の選択肢(チャージ:押し直して撃つ)
-		{ ResourceLoader::GraphicID::OptionPressAgainOnCursor, option_press_again_on_cursor_path },//カーソルが乗っているときの設定の選択肢(チャージ:押し直して撃つ)
+		{ ResourceLoader::GraphicID::Option, option_path },//オプションの選択肢
+		{ ResourceLoader::GraphicID::OptionOnCursor, option_on_cursor_path },//カーソルが乗っているときのオプションの選択肢
+
+		//オプション画面
+		{ ResourceLoader::GraphicID::OptionRelease, option_release_path },//チャージ:離して撃つ
+		{ ResourceLoader::GraphicID::OptionReleaseOnCursor, option_release_on_cursor_path },//カーソルが乗っているときのチャージ:離して撃つ
+		{ ResourceLoader::GraphicID::OptionPressAgain, option_press_again_path },//チャージ:押し直して撃つ
+		{ ResourceLoader::GraphicID::OptionPressAgainOnCursor, option_press_again_on_cursor_path },//カーソルが乗っているときのチャージ:押し直して撃つ
+		{ ResourceLoader::GraphicID::OptionSEVolume, option_se_volume_path },//効果音の音量
+		{ ResourceLoader::GraphicID::OptionSEVolumeOnCursor, option_se_volume_on_cursor_path },//カーソルが乗っているときの効果音の音量
+		{ ResourceLoader::GraphicID::OptionBGMVolume, option_bgm_volume_path },//BGMの音量
+		{ ResourceLoader::GraphicID::OptionBGMVolumeOnCursor, option_bgm_volume_on_cursor_path },//カーソルが乗っているときのBGMの音量
+		{ ResourceLoader::GraphicID::OptionBack, option_back_path },//ポーズに戻る
+		{ ResourceLoader::GraphicID::OptionBackOnCursor, option_back_on_cursor_path },//カーソルが乗っているときのポーズに戻る
 
 		//WARNING演出
 		{ ResourceLoader::GraphicID::WarningFrame, warning_frame_path },//WARNINGの枠
@@ -626,8 +636,12 @@ void ResourceLoader::InitSceneResources()
 		GraphicID::BossAppear2Movie,
 		GraphicID::SelectBackGround, GraphicID::BackGame, GraphicID::BackGameOnCursor,
 		GraphicID::BackTitle, GraphicID::BackTitleOnCursor,
+		GraphicID::Option, GraphicID::OptionOnCursor,
 		GraphicID::OptionRelease, GraphicID::OptionReleaseOnCursor,
 		GraphicID::OptionPressAgain, GraphicID::OptionPressAgainOnCursor,
+		GraphicID::OptionSEVolume, GraphicID::OptionSEVolumeOnCursor,
+		GraphicID::OptionBGMVolume, GraphicID::OptionBGMVolumeOnCursor,
+		GraphicID::OptionBack, GraphicID::OptionBackOnCursor,
 		GraphicID::ButtonA, GraphicID::NextText//チュートリアルのメッセージの「Aで次へ」
 	};
 	game.effects = {

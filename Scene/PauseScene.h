@@ -28,7 +28,7 @@ private:
 	{
 		BackGame,//ゲームに戻る
 		BackTitle,//タイトルに戻る
-		Option,//設定
+		Option,//オプション
 		Max,//最大
 	};
 	Select m_select = Select::BackGame;//現在の選択肢

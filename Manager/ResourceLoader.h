@@ -169,10 +169,20 @@ public:
 
 		BackGame,//ゲームに戻る
 		BackGameOnCursor,//カーソルが乗っているときのゲームに戻る
-		OptionRelease,//設定の選択肢(チャージ:離して撃つ)
-		OptionReleaseOnCursor,//カーソルが乗っているときの設定の選択肢(チャージ:離して撃つ)
-		OptionPressAgain,//設定の選択肢(チャージ:押し直して撃つ)
-		OptionPressAgainOnCursor,//カーソルが乗っているときの設定の選択肢(チャージ:押し直して撃つ)
+		Option,//ポーズのオプションの選択肢
+		OptionOnCursor,//カーソルが乗っているときのポーズのオプションの選択肢
+
+		//オプション画面
+		OptionRelease,//チャージ:離して撃つ
+		OptionReleaseOnCursor,//カーソルが乗っているときのチャージ:離して撃つ
+		OptionPressAgain,//チャージ:押し直して撃つ
+		OptionPressAgainOnCursor,//カーソルが乗っているときのチャージ:押し直して撃つ
+		OptionSEVolume,//効果音の音量
+		OptionSEVolumeOnCursor,//カーソルが乗っているときの効果音の音量
+		OptionBGMVolume,//BGMの音量
+		OptionBGMVolumeOnCursor,//カーソルが乗っているときのBGMの音量
+		OptionBack,//ポーズに戻る
+		OptionBackOnCursor,//カーソルが乗っているときのポーズに戻る
 
 		WarningFrame,//WARNINGの枠
 		WarningText,//WARNINGの文字

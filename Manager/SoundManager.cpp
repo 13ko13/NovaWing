@@ -3,8 +3,26 @@
 #include <DxLib.h>
 #include <algorithm>
 
+#include "Manager/SettingManager.h"
+
 namespace
 {
+	//BGMか(オプションのBGMの音量を掛ける音。それ以外は効果音の音量を掛ける)
+	bool IsBGM(SoundManager::SoundType type)
+	{
+		switch (type)
+		{
+		case SoundManager::SoundType::TitleBGM:
+		case SoundManager::SoundType::GameBGM:
+		case SoundManager::SoundType::BossBGM:
+		case SoundManager::SoundType::ResultBGM:
+		case SoundManager::SoundType::GameoverBGM:
+			return true;
+		default:
+			return false;
+		}
+	}
+
 	//タイトルでのブーストの音量
 	constexpr int title_boost_volume = 150;
 	//カーソルが乗った時の音の音量
@@ -353,7 +371,7 @@ void SoundManager::Update()
 		else if (data.fadeState == FadeState::FadeOut)
 		{
 			//targetVolumeに向かってcurrentVolumeを減らす
-			data.currentVolume = static_cast<int>(data.volume * (1.0f - data.fadeTimer / data.fadeDuration));
+			data.currentVolume = static_cast<int>(GetAppliedVolume(data) * (1.0f - data.fadeTimer / data.fadeDuration));
 			//音量を変更する
 			ChangeVolumeSoundMem(data.currentVolume, data.handle);
 			//currentVolumeが0になったらフェードアウト完了
@@ -380,7 +398,7 @@ void SoundManager::PlayFadeIn(SoundType soundType, float duration, bool loop)
 	//フェードインの設定をする
 	data.fadeState = FadeState::FadeIn;//フェード状態をフェードインにする
 	data.currentVolume = 0;//現在の音量を0にする
-	data.targetVolume = data.volume;//目標の音量をデータの音量にする
+	data.targetVolume = GetAppliedVolume(data);//目標の音量をデータの音量(オプションの音量を掛けたもの)にする
 	data.fadeTimer = 0.0f;//フェードの経過時間を0にする
 	data.fadeDuration = duration;//フェードにかける時間を設定する
 
@@ -403,7 +421,7 @@ void SoundManager::FadeOut(SoundType soundType, float duration)
 
 	//フェードアウトの設定をする
 	data.fadeState = FadeState::FadeOut;//フェード状態をフェードアウトにする
-	data.currentVolume = data.volume;//現在の音量をデータの音量にする
+	data.currentVolume = GetAppliedVolume(data);//現在の音量をデータの音量(オプションの音量を掛けたもの)にする
 	data.targetVolume = 0;//目標の音量を0にする
 	data.fadeTimer = 0.0f;//フェードの経過時間を0にする
 	data.fadeDuration = duration;//フェードにかける時間を設定する
@@ -418,8 +436,8 @@ void SoundManager::Play(SoundType soundType, bool loop, bool isOnce)
 	auto& data = it->second;
 	//フェード状態をリセットする
 	data.fadeState = FadeState::None;
-	//音量をデフォルトの音量に戻す
-	ChangeVolumeSoundMem(data.volume, data.handle);
+	//音量をデフォルトの音量(オプションの音量を掛けたもの)に戻す
+	ChangeVolumeSoundMem(GetAppliedVolume(data), data.handle);
 
 	//既に再生中なら再生しない
 	if (data.isLoop && CheckSoundMem(data.handle) == 1) return;
@@ -463,8 +481,39 @@ void SoundManager::SetVolume(SoundType type, int volume)
 	//ちゃんとロードされてたら音量を変更する
 	if (data.loaded && data.handle != -1)
 	{
-		ChangeVolumeSoundMem(data.volume, data.handle);
+		ChangeVolumeSoundMem(GetAppliedVolume(data), data.handle);
 	}
+}
+
+void SoundManager::ApplyVolumeSetting()
+{
+	for (auto& [type, data] : m_sounds)
+	{
+		if (!data.loaded) continue;
+
+		//フェードイン中は、目標の音量だけ変える(音量はUpdateで目標に向かって上がる)
+		//フェードアウト中は、Updateで毎回オプションの音量から計算しているので何もしない
+		if (data.fadeState == FadeState::FadeIn)
+		{
+			data.targetVolume = GetAppliedVolume(data);
+			continue;
+		}
+		if (data.fadeState == FadeState::FadeOut) continue;
+
+		ChangeVolumeSoundMem(GetAppliedVolume(data), data.handle);
+	}
+}
+
+int SoundManager::GetAppliedVolume(const SoundData& data) const
+{
+	const SettingManager& setting = SettingManager::GetInstance();
+	//BGMならBGMの音量、それ以外は効果音の音量を掛ける
+	float rate = setting.GetSEVolumeRate();
+	if (data.isBGM)
+	{
+		rate = setting.GetBGMVolumeRate();
+	}
+	return static_cast<int>(data.volume * rate);
 }
 
 void SoundManager::InitData(
@@ -479,6 +528,7 @@ void SoundManager::InitData(
 	auto& soundData = m_sounds[type];
     soundData.volume = volume;//音量を設定
     soundData.isLoop = isLoop;//ループするかを設定
+    soundData.isBGM = IsBGM(type);//BGMか効果音かを設定
 
     //そのシーンでまだ読み込まれていないサウンドは、ハンドルを取得せず未ロード扱いにする
     if (!loader.IsSoundLoaded(soundID))
@@ -491,5 +541,5 @@ void SoundManager::InitData(
 	//IDを渡してローダーからサウンドのハンドルを受け取る
 	soundData.handle = loader.GetSound(soundID);
     soundData.loaded = isLoaded;//ロード済みフラグを立てる
-    ChangeVolumeSoundMem(soundData.volume, soundData.handle);//音量を変更する
+    ChangeVolumeSoundMem(GetAppliedVolume(soundData), soundData.handle);//音量を変更する
 }

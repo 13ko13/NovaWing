@@ -136,12 +136,17 @@ public:
 	/// <param name="volume">音量</param>
 	void SetVolume(SoundType type, int volume);
 
+	/// <summary>
+	/// オプションの音量(効果音・BGM)を、鳴っている音にもすぐ反映する
+	/// </summary>
+	void ApplyVolumeSetting();
+
 private:
 	//データの初期化
 	void InitData(
 		SoundType type, 
 		ResourceLoader::SoundID soundID,
-		bool isLoaded, 
+		bool isLoaded,
 		int volume, bool isLoop);
 
 private:
@@ -161,6 +166,7 @@ private:
 		int volume = 255;//0～255
 		bool isLoop = false;//デフォルトのループ設定
 		bool loaded = false;//ロード済みフラグ
+		bool isBGM = false;//BGMか(falseなら効果音。オプションのどちらの音量を掛けるかに使う)
 
 		//フェードに使うデータ
 		FadeState fadeState = FadeState::None;//フェードの状態
@@ -172,5 +178,9 @@ private:
 
 	//SoundTypeをキー、SoundDataを値とするマップ
 	std::map<SoundType, SoundData> m_sounds;
+
+private:
+	//実際に鳴らす音量(音ごとの音量に、オプションの効果音・BGMの音量を掛けたもの)
+	int GetAppliedVolume(const SoundData& data) const;
 };
 

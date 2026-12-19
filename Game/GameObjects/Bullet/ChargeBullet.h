@@ -38,6 +38,8 @@ public:
 private:
 	//ターゲットのオブジェクト
 	std::weak_ptr<EnemyBase> m_pTarget;
+	//狙う位置(撃った時のロックオンの位置を、ターゲットから見た位置で覚えておく)
+	Vector3 m_targetOffset;
 	//爆発音を鳴らすための音のマネージャー
 	std::weak_ptr<SoundManager> m_pSoundManager;
 

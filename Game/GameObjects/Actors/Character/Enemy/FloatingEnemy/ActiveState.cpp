@@ -12,7 +12,7 @@
 namespace
 {
 	//速度
-	constexpr float move_speed =8.0f;
+	constexpr float move_speed = 17.0f;
 	//周期
 	constexpr float wave_speed = 0.05f;
 	//ActiveStateを何フレーム続けるか
@@ -25,7 +25,7 @@ namespace
 	constexpr int bullet_power = 5;
 }
 
-ActiveState::ActiveState(std::weak_ptr<FloatingEnemy> pEnemy):
+ActiveState::ActiveState(std::weak_ptr<FloatingEnemy> pEnemy) :
 	IFloatingEnemyState(pEnemy)
 {
 
@@ -56,7 +56,6 @@ void ActiveState::Update()
 	vel += -forward * move_speed;
 
 	//敵の速度に適用する
-	
 	pEnemy->SetVel(vel);
 
 	//弾の発射

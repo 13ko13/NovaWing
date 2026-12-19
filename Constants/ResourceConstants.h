@@ -178,14 +178,30 @@ namespace
 	constexpr const wchar_t* back_game_path = L"Data/Image/SelectFrame/Back_Game.png";
 	//カーソルが乗っているときのゲームに戻る選択肢の画像
 	constexpr const wchar_t* back_game_on_cursor_path = L"Data/Image/SelectFrame/Back_Game_OnCursor.png";
-	//設定の選択肢(チャージ:離して撃つ)の画像
+	//ポーズのオプションの選択肢の画像
+	constexpr const wchar_t* option_path = L"Data/Image/SelectFrame/Option.png";
+	//カーソルが乗っているときのポーズのオプションの選択肢の画像
+	constexpr const wchar_t* option_on_cursor_path = L"Data/Image/SelectFrame/Option_OnCursor.png";
+	//オプション画面のチャージ:離して撃つの画像
 	constexpr const wchar_t* option_release_path = L"Data/Image/SelectFrame/Option_Release.png";
-	//カーソルが乗っているときの設定の選択肢(チャージ:離して撃つ)の画像
+	//カーソルが乗っているときのオプション画面のチャージ:離して撃つの画像
 	constexpr const wchar_t* option_release_on_cursor_path = L"Data/Image/SelectFrame/Option_Release_OnCursor.png";
-	//設定の選択肢(チャージ:押し直して撃つ)の画像
+	//オプション画面のチャージ:押し直して撃つの画像
 	constexpr const wchar_t* option_press_again_path = L"Data/Image/SelectFrame/Option_PressAgain.png";
-	//カーソルが乗っているときの設定の選択肢(チャージ:押し直して撃つ)の画像
+	//カーソルが乗っているときのオプション画面のチャージ:押し直して撃つの画像
 	constexpr const wchar_t* option_press_again_on_cursor_path = L"Data/Image/SelectFrame/Option_PressAgain_OnCursor.png";
+	//オプション画面の効果音の音量の画像
+	constexpr const wchar_t* option_se_volume_path = L"Data/Image/SelectFrame/Option_SEVolume.png";
+	//カーソルが乗っているときのオプション画面の効果音の音量の画像
+	constexpr const wchar_t* option_se_volume_on_cursor_path = L"Data/Image/SelectFrame/Option_SEVolume_OnCursor.png";
+	//オプション画面のBGMの音量の画像
+	constexpr const wchar_t* option_bgm_volume_path = L"Data/Image/SelectFrame/Option_BGMVolume.png";
+	//カーソルが乗っているときのオプション画面のBGMの音量の画像
+	constexpr const wchar_t* option_bgm_volume_on_cursor_path = L"Data/Image/SelectFrame/Option_BGMVolume_OnCursor.png";
+	//オプション画面のポーズに戻るの画像
+	constexpr const wchar_t* option_back_path = L"Data/Image/SelectFrame/Option_Back.png";
+	//カーソルが乗っているときのオプション画面のポーズに戻るの画像
+	constexpr const wchar_t* option_back_on_cursor_path = L"Data/Image/SelectFrame/Option_Back_OnCursor.png";
 	//WARNINGの枠
 	constexpr const wchar_t* warning_frame_path = L"Data/Image/Warning/Warning_Frame.png";
 	//WARNINGの文字

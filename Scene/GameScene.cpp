@@ -91,7 +91,12 @@ namespace
 	//ステージ1のボス死亡のズーム時に保たせる最低限の距離
 	const float boss_death_zoom_limit_stage1 = 3000.0f;
 	//ステージ2のボス死亡のズーム時に保たせる最低限の距離
+	//(死亡エフェクトの横幅はジッパーの引き手まで含めて約-3550〜+4350。
+	//縦の視野角90°・16:9なら、距離3000で画面の横は±5333まで映る)
 	const float boss_death_zoom_limit_stage2 = 3000.0f;
+	//ステージ2のボス死亡時の注視点の高さ(ボスの位置から上)
+	//死亡エフェクトの真ん中(ボスの位置から上250)に合わせて、エフェクトとボスを画面の真ん中に映す
+	constexpr float boss_death_target_offset_y_stage2 = 250.0f;
 
 	//地震音のフェードアウトにかける時間
 	constexpr float boss_quake_fade_out_time = 30.0f;
@@ -540,16 +545,16 @@ void GameScene::Update()
 	bool isRainStage = m_pStageConfig->IsRainStage();
 	if (isSplashing)
 	{
-		m_pWaterDropEffect->Update(true, WaterDropEffectAmount::Many);
+		m_pWaterDropEffect->Update(WaterDropEffectAmount::Many);
 	}
 	else if (isRainStage)
 	{
-		m_pWaterDropEffect->Update(true, WaterDropEffectAmount::Medium);
+		m_pWaterDropEffect->Update(WaterDropEffectAmount::Medium);
 	}
 	else
 	{
 		//どちらでもなければ水滴を出さない
-		m_pWaterDropEffect->Update(false, WaterDropEffectAmount::None);
+		m_pWaterDropEffect->Update(WaterDropEffectAmount::None);
 	}
 
 	//プレイヤーが特定のz座標まで到達したら
@@ -702,7 +707,7 @@ void GameScene::Update()
 				boss_zoom_speed,
 				m_pBoss,
 				boss_death_zoom_limit_stage2,
-				boss_target_offset_y
+				boss_death_target_offset_y_stage2
 			);
 		}
 	}

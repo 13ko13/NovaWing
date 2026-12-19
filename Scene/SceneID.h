@@ -7,6 +7,7 @@ enum class SceneID : int
 	StageSelect,//ステージセレクト
 	Game,//ゲーム
 	Pause,//ポーズ
+	Option,//オプション(ポーズの上に重ねる)
 	Gameover,//ゲームオーバー
 	Clear,//クリア
 	Loading,//ロード中

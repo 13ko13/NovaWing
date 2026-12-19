@@ -17,6 +17,8 @@ enum class InputEvent
 	brake,
 	up,
 	down,
+	left,
+	right,
 	any_key,
 	pause,
 	close,
@@ -32,7 +34,9 @@ enum class PeripheralType
 	keyboard,
 	pad1,//XInput対応ゲームパッドのボタン
 	pad1_lstick_up,//左スティックを上に倒した(idは未使用)
-	pad1_lstick_down//左スティックを下に倒した(idは未使用)
+	pad1_lstick_down,//左スティックを下に倒した(idは未使用)
+	pad1_lstick_left,//左スティックを左に倒した(idは未使用)
+	pad1_lstick_right//左スティックを右に倒した(idは未使用)
 };
 
 /// <summary>

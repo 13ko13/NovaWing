@@ -17,7 +17,7 @@ struct WaterDropData
 };
 
 // 用意する水滴の数
-static const int max_water_drop_count = 15;
+static const int max_water_drop_count = 32;
 
 cbuffer WaterDropBuffer : register(b9)
 {

@@ -49,6 +49,12 @@ public:
 	//カメラを取得
 	std::weak_ptr<CameraBase> GetCamera() const { return m_pCamera; }
 
+	//隠すかどうかを設定する
+	//隠している間は描画・ロックオン・当たり判定をしない
+	void SetHidden(bool isHidden) { m_isHidden = isHidden; }
+	//ロックオンできるか(隠している間はできない)
+	bool CanLockOn() const override { return !m_isHidden; }
+
 private:
 	//敵の描画(シェーダ適応も含めた)
 	void DrawEnemy();
@@ -65,4 +71,7 @@ private:
 
 	//当たり判定インターフェース
 	EnemyCollider m_collider;
+
+	//隠しているか(画面の外から入ってくる前)
+	bool m_isHidden = false;
 };

@@ -29,6 +29,8 @@ namespace
 
 	//最高速度に行くまでのフレーム
 	constexpr float accel_frame = 20.0f;
+	//機体が傾いているときに最高速度に行くまでのフレーム
+	constexpr float tilt_accel_frame = 10.0f;
 }
 
 MovingState::MovingState(const std::weak_ptr<Player> pPlayer) :
@@ -77,6 +79,8 @@ void MovingState::Update()
 	std::shared_ptr<Player> pPlayer = m_pPlayer.lock();
 
 	Vector3 targetVel;
+	//横方向に1フレームで変えられる速度の上限
+	float stepX = move_speed_xy / accel_frame;
 
 	//上下入力
 	targetVel.y = -stick.y * move_speed_xy;
@@ -86,11 +90,16 @@ void MovingState::Update()
 		stick.x > 0.0f)
 	{
 		targetVel.x = std::abs(stick.x) * tilt_move_speed_x;
+		//機体を傾けている間だけ横方向に1フレームで変えられる速度の上限を大きくする
+		//つまり加速度が大きくなる
+		stepX = tilt_move_speed_x / tilt_accel_frame;
 	}
 	else if (pPlayer->GetRotationZ() < -tilt_threshold &&
 		stick.x < 0.0f)
 	{
 		targetVel.x = std::abs(stick.x) * -tilt_move_speed_x;
+		//機体を傾けている間だけ横方向に1フレームで変えられる速度の上限を大きくする
+		stepX = tilt_move_speed_x / tilt_accel_frame;
 	}
 	else
 	{
@@ -104,13 +113,13 @@ void MovingState::Update()
 
 	//今の速度をとって、xとyだけ目標速度へと1フレームの上限を付けて近づける
 	Vector3 currentVel = pPlayer->GetVel();
-	//1フレームに進むことができる上限値
+	//1フレームに縦方向に進むことができる上限値
 	float step = move_speed_xy / accel_frame;
-	vel.x = currentVel.x + std::clamp(targetVel.x - currentVel.x, -step, step);
+	vel.x = currentVel.x + std::clamp(targetVel.x - currentVel.x, -stepX, stepX);
 	vel.y = currentVel.y + std::clamp(targetVel.y - currentVel.y, -step, step);
 
 	pPlayer->SetVel(vel);
-		
+
 	//lengthがしきい値未満ならIdleMovementStateに戻る
 	if (length < idle_return_threshold)
 	{

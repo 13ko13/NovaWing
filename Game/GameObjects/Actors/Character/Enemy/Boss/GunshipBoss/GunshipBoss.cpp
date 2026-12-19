@@ -1,4 +1,5 @@
 ﻿#include <cassert>
+#include <cmath>
 
 #include "GunshipBoss.h"
 #include "Manager/ResourceLoader.h"
@@ -53,13 +54,19 @@ namespace
 	//放熱中のポッドに当たったときのダメージ倍率
 	constexpr float weak_open_damage_rate = 2.0f;
 	//ダメージが減らされる弾のダメージ倍率
-	constexpr float reduced_damage_rate = 1.0f / 10.0f;
+	constexpr float reduced_damage_rate = 1.0f / 5.0f;
 
 	//死亡待機に入ってから死亡音を鳴らすまでのフレーム数
 	constexpr int death_sound_delay_frame = 90;
-	//死亡待機に入ってから、ジッパーの口に飲み込まれて見えなくなるまでのフレーム数
-	//(死亡エフェクトの口が開ききって、ボスを覆っている間)
-	constexpr int death_swallowed_frame = 250;
+	//死亡待機に入ってから、後ろに開いたジッパーの口へ吸い込まれ始めるまでのフレーム数
+	//(死亡アニメーションが終わり、口が開いている途中)
+	constexpr int death_shrink_start_frame = 210;
+	//吸い込まれて大きさが0になるまでにかけるフレーム数(口が閉じ始める262Fより前に終わる)
+	constexpr int death_shrink_frame = 45;
+	//死亡エフェクトの口の真ん中の、ボスの位置から見た位置(下に500、奥に2000)
+	//(ボスの奥行きは約±1200で、プレイヤーの方へ傾くと奥へ1600くらいまで来るので、口はそれより奥)
+	//(手前にある顔ほど画面の下に映るので、口の真ん中を下げてボス全体を口の中に収める)
+	const Vector3 death_mouth_offset = Vector3(0.0f, -500.0f, 2000.0f);
 }
 
 GunshipBoss::GunshipBoss(GunshipBossData& data) :
@@ -150,6 +157,8 @@ void GunshipBoss::UpdateBodyCapsule()
 	bodyPos = MV1GetFramePosition(m_modelHandle, m_bodyBoneIdx);
 	//顔(前面)で弾が当たるように、前(-Z)に出す
 	bodyPos.z -= body_capsule_front_offset;
+	//弱点が出ていない間は、ここを顔としてロックオンで狙う
+	m_facePos = bodyPos;
 
 	//胴体は横に長いので、中心から左右に伸ばしたカプセルにする
 	Vector3 halfLength = Vector3(body_capsule_half_length, 0.0f, 0.0f);
@@ -188,6 +197,8 @@ void GunshipBoss::Update()
 		{
 			m_pSoundManager.lock()->Play(SoundManager::SoundType::BossDeath);
 		}
+		//後ろのジッパーの口へ吸い込まれる
+		UpdateSwallowed();
 		//死亡待機の時間が経ったら本当に死ぬ
 		if (m_dyingFrame >= m_trueDeadFrame)
 		{
@@ -220,6 +231,32 @@ void GunshipBoss::Update()
 
 	//弱点の煙の更新
 	UpdateVentSmoke(weakBonePosL, weakBonePosR);
+
+	//ロックオンで狙う場所の更新
+	UpdateLockPoint();
+}
+
+void GunshipBoss::UpdateSwallowed()
+{
+	//吸い込まれ始める前は何もしない
+	if (m_dyingFrame < death_shrink_start_frame) return;
+
+	//吸い込まれる進み具合(0:始まり、1:大きさが0)
+	float progress = static_cast<float>(m_dyingFrame - death_shrink_start_frame) / death_shrink_frame;
+	progress = std::fmin(progress, 1.0f);
+	//だんだん速く吸い込まれるように2乗する
+	float easedProgress = progress * progress;
+
+	//口の真ん中へ近づきながら、大きさを0にしていく
+	SetPos(m_deathStartPos + death_mouth_offset * easedProgress);
+	float scale = boss_scale * (1.0f - easedProgress);
+	SetScale(Vector3(scale, scale, scale));
+}
+
+bool GunshipBoss::IsSwallowed() const
+{
+	//死亡待機中で、吸い込まれ終わっていたらtrue
+	return m_isDying && m_dyingFrame >= death_shrink_start_frame + death_shrink_frame;
 }
 
 std::vector<ICollider*> GunshipBoss::GetColliders()
@@ -335,28 +372,49 @@ void GunshipBoss::UpdateVentSmoke(const Vector3& weakPosLeft, const Vector3& wea
 	pEffectManager->SetPos(m_ventSmokeHandleRight, weakPosRight);
 }
 
+void GunshipBoss::UpdateLockPoint()
+{
+	//弱点が出ていない間は顔を狙う
+	if (!IsWeakOpen())
+	{
+		m_lockPoint = LockPoint::Face;
+		return;
+	}
+
+	//弱点が出ている間は選び直さない
+	//(毎フレーム選び直すと、プレイヤーが少し動くだけで左右が入れ替わってしまう)
+	if (m_lockPoint != LockPoint::Face) return;
+
+	//弱点が出た瞬間に、プレイヤーに近い方の弱点に決める
+	Vector3 playerPos = m_pPlayer.lock()->GetPos();
+	float distLeft = (m_pWeakSphereLeft->GetPos() - playerPos).Length();
+	float distRight = (m_pWeakSphereRight->GetPos() - playerPos).Length();
+	m_lockPoint = LockPoint::WeakRight;
+	if (distLeft <= distRight)
+	{
+		m_lockPoint = LockPoint::WeakLeft;
+	}
+}
+
 bool GunshipBoss::CanLockOn() const
 {
-	//弱点が出ていたらロックオン可能
-	return IsWeakOpen();
+	//登場が終わっていて、死亡待機中でなければロックオン可能
+	//(弱点が出ていない間は顔をロックオンする)
+	return m_isAppear && !m_isDying;
 }
 
 Vector3 GunshipBoss::GetLockablePos() const
 {
-	//プレイヤーに近い弱点を返す
-	//プレイヤーの位置
-	Vector3 playerPos = m_pPlayer.lock()->GetPos();
-	//左右の弱点の位置
-	Vector3 weakPosLeft = m_pWeakSphereLeft->GetPos();
-	Vector3 weakPosRight = m_pWeakSphereRight->GetPos();
-
-	//プレイヤーから左右の弱点までの距離
-	float distLeft = (weakPosLeft - playerPos).Length();
-	float distRight = (weakPosRight - playerPos).Length();
-
-	//近い方を返す
-	if (distLeft <= distRight) return weakPosLeft;
-	return weakPosRight;
+	//UpdateLockPointで決めた場所を返す
+	switch (m_lockPoint)
+	{
+	case LockPoint::WeakLeft:
+		return m_pWeakSphereLeft->GetPos();
+	case LockPoint::WeakRight:
+		return m_pWeakSphereRight->GetPos();
+	default:
+		return m_facePos;
+	}
 }
 
 void GunshipBoss::RecordAttack(AttackType currentAttackType)
@@ -391,6 +449,8 @@ void GunshipBoss::TakeDamage(int damage)
 	{
 		//死亡待機状態をtrueにする
 		m_isDying = true;
+		//吸い込まれるときに動き始める位置を覚えておく
+		m_deathStartPos = m_pos;
 
 		//死亡アニメーションを1回だけ再生する
 		m_pAnimator->Play(death_anim_name, false);
@@ -420,8 +480,8 @@ void GunshipBoss::UpdateState()
 
 void GunshipBoss::Draw()
 {
-	//ジッパーに飲み込まれた後は描かない
-	if (m_isDying && m_dyingFrame >= death_swallowed_frame) return;
+	//ジッパーの口に吸い込まれた後は描かない(大きさ0のモデルは描かない)
+	if (IsSwallowed()) return;
 
 	//モデルに行列を適用
 	ApplyMatrix(m_scale, m_pos, m_rotation, m_modelHandle);

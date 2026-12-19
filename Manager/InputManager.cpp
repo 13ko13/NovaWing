@@ -54,6 +54,14 @@ InputManager::InputManager() :
 									  {PeripheralType::pad1_lstick_down, 0} ,
 									{ PeripheralType::pad1,XINPUT_BUTTON_DPAD_DOWN} };	  // パッド:左スティック下
 
+	m_inputTable[InputEvent::left] = { {PeripheralType::keyboard, KEY_INPUT_LEFT}, // キーボード:左矢印
+									  {PeripheralType::pad1_lstick_left, 0},		 // パッド:左スティック左
+									  {PeripheralType::pad1, XINPUT_BUTTON_DPAD_LEFT} };	 // パッド:十字キー左
+
+	m_inputTable[InputEvent::right] = { {PeripheralType::keyboard, KEY_INPUT_RIGHT}, // キーボード:右矢印
+									   {PeripheralType::pad1_lstick_right, 0},		   // パッド:左スティック右
+									   {PeripheralType::pad1, XINPUT_BUTTON_DPAD_RIGHT} };	   // パッド:十字キー右
+
 	m_inputTable[InputEvent::next] = { {PeripheralType::keyboard, KEY_INPUT_A}, // キーボード:A
 									  {PeripheralType::pad1, XINPUT_BUTTON_A} };	  // パッド:Aボタン
 
@@ -127,6 +135,14 @@ void InputManager::Update()
 			case PeripheralType::pad1_lstick_down:
 				// 左スティックを下に倒しているか
 				input = (xinputState.ThumbLY < -left_stick_deadzone);
+				break;
+			case PeripheralType::pad1_lstick_left:
+				// 左スティックを左に倒しているか(ThumbLXは右方向が正)
+				input = (xinputState.ThumbLX < -left_stick_deadzone);
+				break;
+			case PeripheralType::pad1_lstick_right:
+				// 左スティックを右に倒しているか
+				input = (xinputState.ThumbLX > left_stick_deadzone);
 				break;
 			}
 			if (input) // 大事

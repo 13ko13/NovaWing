@@ -102,8 +102,23 @@ private:
 	void PlayFlinch(const BulletBase& bullet);
 	//弱点から出る煙を更新する
 	void UpdateVentSmoke(const Vector3& weakPosLeft, const Vector3& weakPosRight);
+	//ロックオンで狙う場所を決める
+	void UpdateLockPoint();
+	//死亡時に、後ろに開いたジッパーの口へ縮みながら吸い込まれる
+	void UpdateSwallowed();
+	//ジッパーの口に吸い込まれ終わったか
+	bool IsSwallowed() const;
 
 private:
+	//ロックオンで狙う場所
+	enum class LockPoint
+	{
+		Face,//顔(弱点が出ていない間)
+		WeakLeft,//左の弱点
+		WeakRight,//右の弱点
+	};
+
+
 	//アニメーター
 	std::unique_ptr<ModelAnimator> m_pAnimator;
 	//現在のステート
@@ -133,6 +148,11 @@ private:
 	int m_bodyBoneIdx = -1;
 	//胴体の当たり判定のカプセル(横向き)
 	std::shared_ptr<CapsuleShape> m_pBodyCapsule;
+	//顔の位置(胴体のカプセルの中心)
+	Vector3 m_facePos;
+
+	//今ロックオンで狙う場所
+	LockPoint m_lockPoint = LockPoint::Face;
 
 	//まだボスに与えていないダメージ
 	float m_storedDamage = 0.0f;
@@ -150,4 +170,7 @@ private:
 
 	//次に行く地点の番号
 	int m_nextPointIdx = 0;
+
+	//死亡待機に入った時の位置(ここからジッパーの口へ吸い込まれる)
+	Vector3 m_deathStartPos;
 };

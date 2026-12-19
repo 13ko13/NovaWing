@@ -1,7 +1,7 @@
 ﻿#include "FloatingEnemy.h"
 #include "IFloatingEnemyState.h"
 #include "Character/Player/Player.h"
-#include "HideState.h"
+#include "AppearState.h"
 #include "Manager/LightingManager.h"
 #include "Constants/ShaderRegister.h"
 #include "Manager/DebugManager.h"
@@ -31,8 +31,8 @@ FloatingEnemy::~FloatingEnemy()
 void FloatingEnemy::OnInit()
 {
 	//ステートを初期化
-	//隠れているときのステートで初期化する
-	m_pState = std::make_shared<HideState>(
+	//画面の外から入ってくるステートで初期化する
+	m_pState = std::make_shared<AppearState>(
 		std::static_pointer_cast<FloatingEnemy>(shared_from_this())
 	);
 
@@ -90,6 +90,9 @@ void FloatingEnemy::Update()
 
 void FloatingEnemy::Draw()
 {
+	//隠している間は描画しない
+	if (m_isHidden) return;
+
 	//モデルに行列を適用
 	ApplyMatrix(model_scale, m_pos, m_rotation, m_modelHandle);
 
@@ -147,5 +150,7 @@ std::shared_ptr<BulletManager> FloatingEnemy::GetBulletManager() const
 
 std::vector<std::shared_ptr<SphereShape>> FloatingEnemy::GetCollisionSpheres() const
 {
+	//隠している間は当たり判定をしない
+	if (m_isHidden) return {};
 	return { m_colSphere };
 }

@@ -18,8 +18,8 @@ public:
 	~WaterDropEffect();
 
 	//更新
-	//水滴を生み出していいかを受け取る
-	void Update(bool canSpawn,WaterDropEffectAmount amount);
+	//水滴の量を受け取る(Noneなら全部の水滴をだんだん消す)
+	void Update(WaterDropEffectAmount amount);
 	//描画
 	void Draw();
 
@@ -48,7 +48,8 @@ private:
 		float padding;//16バイトアライメント
 	};
 
-	static const int max_water_drop_count = 15;
+	//画面に現れる最大水滴数
+	static const int max_water_drop_count = 32;
 
 	struct WaterDropBuffer
 	{

@@ -17,9 +17,6 @@ namespace
 	//水滴の最大半径
 	constexpr float max_radius = 0.015f;
 
-	//画面に現れる最大水滴数
-	constexpr int max_water_drop_count = 20;
-
 	//画面中央のuv
 	const Vector2 screen_center_uv = Vector2(0.5f, 0.5f);
 	//水滴が画面外へ出ていくときの速度
@@ -59,7 +56,7 @@ WaterDropEffect::~WaterDropEffect()
 	DeleteShaderConstantBuffer(m_cbuffWaterDropH);
 }
 
-void WaterDropEffect::Update(bool canSpawn, WaterDropEffectAmount amount)
+void WaterDropEffect::Update(WaterDropEffectAmount amount)
 {
 	//水滴の数を決める
 	int waterDropCount = 0;
@@ -78,9 +75,9 @@ void WaterDropEffect::Update(bool canSpawn, WaterDropEffectAmount amount)
 		break;
 	}
 
-	for (int i = 0; i < waterDropCount; i++)
+	for (int i = 0; i < max_water_drop_count; i++)
 	{
-		//水滴の位置を外側へずらす
+		//水滴の位置を受け取る
 		Vector2 pos = m_pCBuffWaterDrop->waterData[i].pos;
 
 		//画面中央から水滴へのベクトルを作る
@@ -92,50 +89,37 @@ void WaterDropEffect::Update(bool canSpawn, WaterDropEffectAmount amount)
 		Vector2 centerToWaterDropDir = centerToWaterDrop.Normalized();
 		//水滴の位置を外側へずらしていく
 		m_pCBuffWaterDrop->waterData[i].pos += centerToWaterDropDir * screen_out_speed;
-		for (int i = 0; i < max_water_drop_count; i++)
+
+		//その水滴が使用するものであれば目標半径へ大きくする
+		float targetRadius = m_targetRadius[i];
+		bool isUsedDrop = i < waterDropCount;//使用する水滴か
+		if (isUsedDrop)
 		{
-			//画面の中央から水滴へのベクトルを作る
-			Vector2 centerToWaterDrop = Vector2(
-				m_pCBuffWaterDrop->waterData[i].pos.x - screen_center_uv.x,
-				m_pCBuffWaterDrop->waterData[i].pos.y - screen_center_uv.y
-			);
-			//正規化
-			Vector2 centerToWaterDropDir = centerToWaterDrop.Normalized();
-			//水滴の位置を外側へずらしていく
-			m_pCBuffWaterDrop->waterData[i].pos += centerToWaterDropDir * screen_out_speed;
+			//外に出たらまた新しい水滴を出現させる
+			if (pos.x < 0.0f ||
+				pos.x > 1.0f ||
+				pos.y < 0.0f ||
+				pos.y > 1.0f)
+			{
+				RespawnWaterDrop(i);
+			}
+		}
+		else
+		{
+			//使わない水滴であれば(Noneなら全部)
+			//0へ近づけてだんだん消す
+			targetRadius = 0.0f;
+		}
 
-			Vector2 pos = m_pCBuffWaterDrop->waterData[i].pos;
-
-			//水滴を出してよければ目標半径へ近づける
-			float targetRadius = m_targetRadius[i];
-			if (canSpawn)
-			{
-				//外に出たらまた新しい水滴を出現させる
-				if (pos.x < 0.0f ||
-					pos.x > 1.0f ||
-					pos.y < 0.0f ||
-					pos.y > 1.0f)
-				{
-					RespawnWaterDrop(i);
-				}
-			}
-			else
-			{
-				//水滴を出してはならない状況であれば
-				//0へ近づけてだんだん消す
-				targetRadius = 0.0f;
-			}
-
-			//半径を目標の半径へだんだん近づける
-			float& radius = m_pCBuffWaterDrop->waterData[i].radius;
-			if (radius < targetRadius)
-			{
-				radius = std::min(radius + radius_grow_speed, targetRadius);
-			}
-			else
-			{
-				radius = std::max(radius - radius_shrink_speed, targetRadius);
-			}
+		//半径を目標の半径へだんだん近づける
+		float& radius = m_pCBuffWaterDrop->waterData[i].radius;
+		if (radius < targetRadius)
+		{
+			radius = std::min(radius + radius_grow_speed, targetRadius);
+		}
+		else
+		{
+			radius = std::max(radius - radius_shrink_speed, targetRadius);
 		}
 	}
 }

@@ -12,7 +12,7 @@
 #include "Scene/TitleScene.h"
 #include "Utility/GraphShaderDraw.h"
 #include "Manager/SoundManager.h"
-#include "Manager/SettingManager.h"
+#include "Scene/OptionScene.h"
 
 namespace
 {
@@ -31,7 +31,7 @@ namespace
 	const Vector2 back_game_ratio = Vector2(0.5f, 0.40f);
 	//タイトルに戻るの選択肢の場所
 	const Vector2 back_title_ratio = Vector2(0.5f, 0.52f);
-	//設定の選択肢の場所
+	//オプションの選択肢の場所
 	const Vector2 option_ratio = Vector2(0.5f, 0.64f);
 
 	//シェーダに渡すときに、早すぎるため倍率を低くする
@@ -50,6 +50,9 @@ PauseScene::PauseScene(
 
 PauseScene::~PauseScene()
 {
+	//ポーズを開くたびにInitで読み込んでいるので、閉じるときに消す
+	DeleteShader(m_glitchPSH);
+	DeleteShaderConstantBuffer(m_cbufferGlitch);
 }
 
 void PauseScene::Init()
@@ -140,8 +143,10 @@ void PauseScene::Update()
 		}
 		case Select::Option:
 		{
-			//チャージショットの撃ち方を切り替える(ポーズは閉じない)
-			SettingManager::GetInstance().ToggleChargeShootType();
+			//オプション画面をポーズの上に重ねる(ポーズは閉じない)
+			m_controller.PushScene(
+				std::make_shared<OptionScene>(
+					m_controller, m_pSoundManager));
 			break;
 		}
 		}
@@ -218,15 +223,6 @@ void PauseScene::Draw()
 		uvMinU
 	);
 
-	//設定の選択肢は、今のチャージショットの撃ち方に合わせた画像にする
-	ResourceLoader::GraphicID optionID = ResourceLoader::GraphicID::OptionRelease;
-	ResourceLoader::GraphicID optionOnCursorID = ResourceLoader::GraphicID::OptionReleaseOnCursor;
-	if (SettingManager::GetInstance().GetChargeShootType() == SettingManager::ChargeShootType::PressAgain)
-	{
-		optionID = ResourceLoader::GraphicID::OptionPressAgain;
-		optionOnCursorID = ResourceLoader::GraphicID::OptionPressAgainOnCursor;
-	}
-
 	//選択肢ごとの場所と画像(Selectの順番に並べる)
 	struct SelectGraph
 	{
@@ -244,8 +240,8 @@ void PauseScene::Draw()
 				loader.GetGraphic(ResourceLoader::GraphicID::BackTitle),
 				loader.GetGraphic(ResourceLoader::GraphicID::BackTitleOnCursor) },
 			{ option_ratio,
-				loader.GetGraphic(optionID),
-				loader.GetGraphic(optionOnCursorID) },
+				loader.GetGraphic(ResourceLoader::GraphicID::Option),
+				loader.GetGraphic(ResourceLoader::GraphicID::OptionOnCursor) },
 		}
 	};
 
